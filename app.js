@@ -118,7 +118,17 @@ function estimateSuggestion(x){const a=progressionAdvice(x);return a.title+': '+
 function stats(){const workouts=state.history.length,vol=validWorkingSets().reduce((n,x)=>n+x.volume,0),prs={};validWorkingSets().forEach(x=>{prs[x.exercise]=Math.max(prs[x.exercise]||0,x.weight)});return {workouts,vol,prs,prCount:Object.keys(prs).length}}
 function weekCount(){const now=new Date(),start=new Date(now);start.setDate(now.getDate()-6);return state.history.filter(h=>{const d=new Date(h.timestamp||h.date);return !isNaN(d)&&d>=start}).length}
 function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>t.classList.remove('show'),2300)}
-function setTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));['home','workout','library','progress','history','settings'].forEach(k=>$(k+'Page').classList.toggle('hidden',k!==t));render()}
+function setTab(t){
+ tab=t;
+ document.querySelectorAll('[data-tab]').forEach(b=>{
+  const active=b.dataset.tab===t;b.classList.toggle('active',active);
+  if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+ });
+ ['home','workout','library','progress','history','settings'].forEach(k=>{
+  const page=$(k+'Page'),active=k===t;page.classList.toggle('hidden',!active);page.setAttribute('aria-hidden',String(!active));
+ });
+ render();window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
 function render(){
  const s=stats();$('topDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});$('helloStats').textContent=s.workouts+' sessions logged · '+weekCount()+' this week';
  $('homeWorkouts').textContent=s.workouts;$('homeVolume').textContent=Math.round(s.vol).toLocaleString();$('homeExercises').textContent=countDistinct();$('homeWeek').textContent=weekCount();
@@ -264,20 +274,31 @@ function createCustomExercise(){
  state.customExercises=state.customExercises||[];state.customExercises.push({id:uid(),name:name.trim(),muscle,equipment,sets,min,max,unit:'reps',rest:90,initial:[]});save();renderLibrary();showToast('Custom exercise saved to your library.');
 }
 function renderLibrary(){
- // Text-only library: exercise availability and details never depend on illustration downloads.
+ // Text-only library: the catalogue remains usable even when optional RepDB data is offline.
  const all=libraryItems(),muscles=['All',...new Set(all.map(x=>x.muscle))],equipment=['All',...new Set(all.map(x=>x.equipment))];
- $('muscleFilters').innerHTML=muscles.map(m=>'<button class="filter-chip '+(filter===m?'active':'')+'" data-filter="'+escapeHtml(m)+'">'+escapeHtml(m)+'</button>').join('');
- $('muscleFilters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderLibrary()});
+ $('muscleFilters').innerHTML=muscles.map(m=>'<button type="button" class="filter-chip '+(filter===m?'active':'')+'" data-filter="'+escapeHtml(m)+'" aria-pressed="'+(filter===m)+'">'+escapeHtml(m)+'</button>').join('');
+ $('muscleFilters').querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderLibrary()});
  const ef=$('equipmentFilter'),current=ef.value;ef.innerHTML=equipment.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x==='All'?'All equipment':x)+'</option>').join('');ef.value=equipment.includes(current)?current:'All';
- const q=$('librarySearch').value.toLowerCase(),favoritesOnly=$('favoritesOnly').classList.contains('active'),favorites=state.libraryFavorites||[],sort=$('librarySort')?.value||'recommended';
- let matches=all.filter(x=>(filter==='All'||x.muscle===filter)&&(ef.value==='All'||x.equipment===ef.value)&&($('difficultyFilter').value==='All'||x.difficulty===$('difficultyFilter').value)&&(!favoritesOnly||favorites.includes(x.name))&&(x.name.toLowerCase().includes(q)||x.muscle.toLowerCase().includes(q)||x.equipment.toLowerCase().includes(q)));
+ const q=$('librarySearch').value.trim().toLowerCase(),favoritesOnly=$('favoritesOnly').classList.contains('active'),favorites=state.libraryFavorites||[],sort=$('librarySort')?.value||'recommended',difficulty=$('difficultyFilter').value;
+ let matches=all.filter(x=>(filter==='All'||x.muscle===filter)&&(ef.value==='All'||x.equipment===ef.value)&&(difficulty==='All'||x.difficulty===difficulty)&&(!favoritesOnly||favorites.includes(x.name))&&(x.name.toLowerCase().includes(q)||x.muscle.toLowerCase().includes(q)||x.equipment.toLowerCase().includes(q)||x.primary.some(m=>String(m).toLowerCase().includes(q))));
  if(sort==='alpha')matches.sort((a,b)=>a.name.localeCompare(b.name));
  else matches.sort((a,b)=>exerciseEvidence(b).fit-exerciseEvidence(a).fit||a.name.localeCompare(b.name));
- $('libraryCount').textContent=matches.length+' exercises'+(exerciseVisualStatus==='loading'?' · exercise details syncing':exerciseVisualStatus==='unavailable'?' · using built-in exercise data':'');
- $('libraryList').innerHTML=matches.map(x=>{const ev=exerciseEvidence(x);return '<article class="library-item v6-library-item"><div class="lib-icon">'+escapeHtml(x.muscle.slice(0,2).toUpperCase())+'</div><div class="lib-info"><b>'+escapeHtml(x.name)+'</b><span>'+escapeHtml(x.muscle)+' · '+escapeHtml(x.equipment)+' · '+escapeHtml(x.difficulty)+'</span><span>'+x.sets+' × '+x.min+'–'+x.max+' · '+escapeHtml(x.primary.join(', '))+'</span></div><div class="lib-rating"><b>'+ev.fit+'/100</b><small>'+ev.label+'</small></div><div class="lib-actions"><button data-detail="'+escapeHtml(x.name)+'">Explore</button><button class="fav" data-fav="'+escapeHtml(x.name)+'">'+(favorites.includes(x.name)?'★':'☆')+'</button><button data-add="'+escapeHtml(x.name)+'">＋</button></div></article>'}).join('')||'<div class="empty-state">No exercises match those filters.</div>';
+ const activeFilters=filter!=='All'||ef.value!=='All'||difficulty!=='All'||favoritesOnly||!!q;
+ $('libraryCount').textContent=matches.length+' of '+all.length+' exercises'+(exerciseVisualStatus==='loading'?' · details syncing':exerciseVisualStatus==='unavailable'?' · offline catalogue':'');
+ $('clearLibrarySearch').classList.toggle('hidden',!q);
+ $('clearLibraryFilters').classList.toggle('hidden',!activeFilters);
+ $('favoritesOnly').classList.toggle('active',favoritesOnly);$('favoritesOnly').setAttribute('aria-pressed',String(favoritesOnly));
+ $('libraryList').innerHTML=matches.map(x=>{
+  const ev=exerciseEvidence(x),saved=favorites.includes(x.name);
+  return '<article class="library-item v7-library-card"><div class="v7-library-card-top"><div class="lib-icon" aria-hidden="true">'+escapeHtml(x.muscle.slice(0,2).toUpperCase())+'</div><div class="lib-info"><b>'+escapeHtml(x.name)+'</b><span>'+escapeHtml(x.muscle)+' · '+escapeHtml(x.equipment)+'</span></div><button type="button" class="v7-favorite '+(saved?'is-saved':'')+'" data-fav="'+escapeHtml(x.name)+'" aria-label="'+(saved?'Remove from':'Add to')+' favorites">'+(saved?'★':'☆')+'</button></div><div class="v7-library-meta"><span>'+escapeHtml(x.difficulty)+'</span><span>'+x.sets+' sets · '+x.min+'–'+x.max+' reps</span><span>'+ev.fit+'/100 fit</span></div><div class="v7-library-actions"><button type="button" class="btn" data-detail="'+escapeHtml(x.name)+'">Exercise details</button><button type="button" class="btn primary" data-add="'+escapeHtml(x.name)+'">＋ Add to plan</button></div></article>';
+ }).join('')||'<div class="empty-state v7-empty"><b>No exercises found</b><span>Try another search or clear your filters.</span><button type="button" class="btn" id="resetLibraryEmpty">Reset search and filters</button></div>';
  $('libraryList').querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openExerciseDetails(b.dataset.detail));
  $('libraryList').querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleLibraryFavorite(b.dataset.fav));
  $('libraryList').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addLibraryExercise(b.dataset.add));
+ $('resetLibraryEmpty')?.addEventListener('click',resetLibraryFilters);
+}
+function resetLibraryFilters(){
+ filter='All';$('librarySearch').value='';$('equipmentFilter').value='All';$('difficultyFilter').value='All';$('favoritesOnly').classList.remove('active');renderLibrary();
 }
 function completedWorkingSets(since=0){
  const out=[];
@@ -352,7 +373,7 @@ function importBackup(file){const reader=new FileReader();reader.onload=()=>{try
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('todayStart').onclick=startWorkout;$('startWorkout').onclick=startWorkout;$('finishWorkout').onclick=finishWorkout;$('pauseWorkout').onclick=pauseWorkout;$('resumeWorkout').onclick=resumeWorkout;$('discardWorkout').onclick=discardWorkout;$('addExercise').onclick=addExercise;$('addDay').onclick=addDay;$('renameDay').onclick=editDay;$('deleteDay').onclick=deleteDay;
- $('librarySearch').oninput=renderLibrary;$('equipmentFilter').onchange=renderLibrary;$('librarySort').onchange=renderLibrary;$('difficultyFilter').onchange=renderLibrary;$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');renderLibrary()};$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
+ $('librarySearch').oninput=renderLibrary;$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('equipmentFilter').onchange=renderLibrary;$('librarySort').onchange=renderLibrary;$('difficultyFilter').onchange=renderLibrary;$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');renderLibrary()};$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
  $('timerClose').onclick=()=>{$('timerOverlay').classList.add('hidden');clearInterval(timer)};$('timerPlus').onclick=()=>{remaining+=15;tick()};$('timerMinus').onclick=()=>{remaining=Math.max(0,remaining-15);tick()};
 }
 function migrate(){
