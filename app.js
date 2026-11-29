@@ -422,7 +422,7 @@ function importBackup(file){
  }
  reader.readAsText(file);
 }
-function importBackup(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.state||!Array.isArray(data.days))throw Error();if(!confirm('Restore this backup? Current data will be replaced.'))return;state=data.state;state.entries=state.entries||{};state.history=state.history||[];days=normalizeDays(data.days);save();render();showToast('Backup restored')}catch(e){showToast('This file is not a valid GYMLOG backup')}};reader.readAsText(file)}
+
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('todayStart').onclick=startWorkout;$('startWorkout').onclick=startWorkout;$('finishWorkout').onclick=finishWorkout;$('pauseWorkout').onclick=pauseWorkout;$('resumeWorkout').onclick=resumeWorkout;$('discardWorkout').onclick=discardWorkout;$('addExercise').onclick=addExercise;$('addDay').onclick=addDay;$('renameDay').onclick=editDay;$('deleteDay').onclick=deleteDay;
