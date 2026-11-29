@@ -345,6 +345,32 @@ function renderOverallProgress(completed,loaded){
  const totalVol=loaded.reduce((n,x)=>n+x.volume,0),totalSets=completed.length,avg=recent.length?Math.round(recent.reduce((n,x)=>n+(Number(x.h.duration)||0),0)/recent.length/60):0;
  $('overallSummary').textContent=state.history.length?state.history.length+' total sessions · '+totalSets.toLocaleString()+' completed working sets · '+Math.round(totalVol).toLocaleString()+' '+unit()+' total loaded volume · '+avg+' min average session over the last 30 days.':'Your overall training summary will appear after your first completed workout.';
 }
+function addMeasurement(){
+ const fields=[['bodyWeight','Body weight (kg)'],['waist','Waist (cm)'],['chest','Chest (cm)'],['arm','Arm (cm)']],entry={timestamp:Date.now(),date:new Date().toLocaleDateString()};
+ for(const [key,label] of fields){
+  const raw=prompt(label+' — enter a value, or leave blank to skip:');
+  if(raw===null)return;
+  if(raw.trim()==='')continue;
+  const value=Number(raw.replace(',','.'));
+  if(!Number.isFinite(value)||value<=0||value>500){showToast('Please enter a valid positive measurement.');return}
+  entry[key]=Math.round(value*10)/10;
+ }
+ if(!fields.some(([key])=>entry[key]!==undefined)){showToast('No measurements added.');return}
+ state.measurements=Array.isArray(state.measurements)?state.measurements:[];
+ state.measurements.push(entry);
+ if(!save()){state.measurements.pop();return}
+ renderProgress();showToast('Body check-in saved.');
+}
+function renderMeasurementTrend(){
+ const metric=$('measurementMetric')?.value||'bodyWeight',labels={bodyWeight:['Body weight','kg'],waist:['Waist','cm'],chest:['Chest','cm'],arm:['Arm','cm']},[label,suffix]=labels[metric];
+ const points=(state.measurements||[]).filter(x=>Number.isFinite(Number(x[metric]))&&Number(x[metric])>0).slice().sort((a,b)=>(Number(a.timestamp)||new Date(a.date).getTime())-(Number(b.timestamp)||new Date(b.date).getTime())).slice(-12);
+ const host=$('measurementTrend');
+ if(!points.length){host.innerHTML='<div class="chart-empty">Add check-ins to see your '+label.toLowerCase()+' trend.</div>';return}
+ const values=points.map(x=>Number(x[metric])),min=Math.min(...values),max=Math.max(...values),range=Math.max(1,max-min),width=320,height=132,pad=16;
+ const coords=values.map((v,i)=>((pad+i*(width-2*pad)/Math.max(1,values.length-1))+','+(height-pad-(v-min)/range*(height-2*pad))));
+ const first=values[0],last=values[values.length-1],delta=last-first;
+ host.innerHTML='<div class="measurement-trend-summary"><b>'+escapeHtml(label)+': '+last.toFixed(1)+' '+suffix+'</b><span>'+(points.length>1?((delta>0?'+':'')+delta.toFixed(1)+' '+suffix+' since first shown check-in'):'One check-in logged')+'</span></div>'+(points.length>1?'<svg viewBox="0 0 320 132" role="img" aria-label="'+escapeHtml(label)+' trend over the last '+points.length+' check-ins"><polyline points="'+coords.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+coords.map(p=>{const a=p.split(',');return '<circle cx="'+a[0]+'" cy="'+a[1]+'" r="3.5" fill="var(--accent)"/>'}).join('')+'</svg>':'<div class="chart-empty">Add another check-in to see a trend.</div>')+'<div class="chart-axis-note">Last '+points.length+' check-ins · '+suffix+'</div>';
+}
 function renderProgress(){
  const previous=$('progressSelect').value,names=[...new Set(allExercises().map(x=>x.name))];
  $('progressSelect').innerHTML=names.map(n=>'<option>'+escapeHtml(n)+'</option>').join('');
@@ -373,6 +399,7 @@ function renderProgress(){
  $('muscleVolume').innerHTML=Object.keys(volume).length?Object.entries(volume).sort((a,b)=>b[1]-a[1]).map(([m,n])=>'<div class="muscle-row"><b>'+escapeHtml(m)+'</b><div class="muscle-track"><span style="width:'+(n/vmax*100)+'%"></span></div><strong>'+n+'</strong></div>').join(''):'<div class="chart-empty">Complete working sets to see your weekly muscle-group volume.</div>';
  const measurements=(state.measurements||[]).slice().sort((a,b)=>b.timestamp-a.timestamp);
  $('measurementList').innerHTML=measurements.length?measurements.slice(0,8).map(x=>'<div class="measurement-row"><b>'+escapeHtml(x.date)+'</b><span>'+['bodyWeight','waist','chest','arm'].filter(k=>x[k]).map(k=>({bodyWeight:'Weight',waist:'Waist',chest:'Chest',arm:'Arm'}[k])+': '+escapeHtml(x[k])+' '+(k==='bodyWeight'?'kg':'cm')).join(' · ')+'</span></div>').join(''):'<div class="empty-inline">No body check-ins yet. Add one whenever you want to track a measurement.</div>';
+ renderMeasurementTrend();
 }
 function renderHistory(){$('historyList').innerHTML=state.history.length?state.history.map(h=>'<details class="history-card"><summary><span><b>'+escapeHtml(h.name)+'</b><small>'+escapeHtml(h.date)+' · '+formatTime(h.duration||0)+'</small></span><strong>'+((h.details||[]).length)+' sets</strong></summary><div class="history-detail">'+(h.details||[]).map(x=>'<div>'+escapeHtml(x.exercise)+' <b>'+escapeHtml(x.weight||'—')+' '+unit()+' × '+escapeHtml(x.reps||'—')+'</b><span> '+(x.setType||'working')+(x.rir!=null?' · RIR '+x.rir:'')+(x.rpe!=null?' · RPE '+x.rpe:'')+'</span></div>').join('')+'</div></details>').join(''):'<div class="empty-state">No workouts logged yet. Your completed sessions will show here.</div>'}
 function renderSettings(){$('unitSetting').textContent=unit().toUpperCase();$('themeSetting').textContent=state.settings.theme==='light'?'Light':'Dark';const lastBackup=Number(state.settings.lastBackupAt)||0;$('backupStatus').textContent=lastBackup?'Last downloaded '+new Date(lastBackup).toLocaleString():'No backup recorded on this device.';}
@@ -426,7 +453,7 @@ function importBackup(file){
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('todayStart').onclick=startWorkout;$('startWorkout').onclick=startWorkout;$('finishWorkout').onclick=finishWorkout;$('pauseWorkout').onclick=pauseWorkout;$('resumeWorkout').onclick=resumeWorkout;$('discardWorkout').onclick=discardWorkout;$('addExercise').onclick=addExercise;$('addDay').onclick=addDay;$('renameDay').onclick=editDay;$('deleteDay').onclick=deleteDay;
- $('librarySearch').oninput=renderLibrary;$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('equipmentFilter').onchange=renderLibrary;$('librarySort').onchange=renderLibrary;$('difficultyFilter').onchange=renderLibrary;$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');renderLibrary()};$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
+ $('librarySearch').oninput=renderLibrary;$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('equipmentFilter').onchange=renderLibrary;$('librarySort').onchange=renderLibrary;$('difficultyFilter').onchange=renderLibrary;$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');renderLibrary()};$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
  $('timerClose').onclick=()=>{$('timerOverlay').classList.add('hidden');clearInterval(timer)};$('timerPlus').onclick=()=>{remaining+=15;tick()};$('timerMinus').onclick=()=>{remaining=Math.max(0,remaining-15);tick()};
 }
 function migrate(){
