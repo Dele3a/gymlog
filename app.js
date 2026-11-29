@@ -282,7 +282,7 @@ function renderLibrary(){
  const q=$('librarySearch').value.trim().toLowerCase(),favoritesOnly=$('favoritesOnly').classList.contains('active'),favorites=state.libraryFavorites||[],sort=$('librarySort')?.value||'recommended',difficulty=$('difficultyFilter').value;
  let matches=all.filter(x=>(filter==='All'||x.muscle===filter)&&(ef.value==='All'||x.equipment===ef.value)&&(difficulty==='All'||x.difficulty===difficulty)&&(!favoritesOnly||favorites.includes(x.name))&&(x.name.toLowerCase().includes(q)||x.muscle.toLowerCase().includes(q)||x.equipment.toLowerCase().includes(q)||x.primary.some(m=>String(m).toLowerCase().includes(q))));
  if(sort==='alpha')matches.sort((a,b)=>a.name.localeCompare(b.name));
- else if(sort==='fit')matches.sort((a,b)=>exerciseEvidence(b).fit-exerciseEvidence(a).fit||a.name.localeCompare(b.name));
+ else matches.sort((a,b)=>exerciseEvidence(b).fit-exerciseEvidence(a).fit||a.name.localeCompare(b.name));
  const activeFilters=filter!=='All'||ef.value!=='All'||difficulty!=='All'||favoritesOnly||!!q;
  $('libraryCount').textContent=matches.length+' of '+all.length+' exercises'+(exerciseVisualStatus==='loading'?' · details syncing':exerciseVisualStatus==='unavailable'?' · offline catalogue':'');
  $('clearLibrarySearch').classList.toggle('hidden',!q);
