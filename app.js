@@ -84,7 +84,18 @@ async function loadExerciseVisualData(){
 if(activeSession&&activeSession.dayId){const found=days.findIndex(d=>d.id===activeSession.dayId);if(found>=0)day=found;else activeSession=null;}
 if(activeSession&&activeSession.status==='running')sessionStart=Number(activeSession.startedAt)||Date.now();
 const unit=()=>state.settings.unit||'kg';
-function save(){state.day=day;localStorage.setItem(KEY,JSON.stringify(state));localStorage.setItem(ROUTINE,JSON.stringify(days))}
+function save(){
+ state.day=day;
+ const nextState=JSON.stringify(state),nextRoutine=JSON.stringify(days);
+ const previousState=localStorage.getItem(KEY),previousRoutine=localStorage.getItem(ROUTINE);
+ try{localStorage.setItem(KEY,nextState);localStorage.setItem(ROUTINE,nextRoutine);return true}
+ catch(error){
+  try{if(previousState===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previousState);if(previousRoutine===null)localStorage.removeItem(ROUTINE);else localStorage.setItem(ROUTINE,previousRoutine)}catch(rollbackError){console.error('GYMLOG storage rollback failed:',rollbackError)}
+  console.error('GYMLOG could not save local data:',error);
+  if(typeof showToast==='function')showToast('Storage is full or unavailable. Export a backup and free device space.');
+  return false;
+ }
+}
 function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function allExercises(){return days.flatMap(d=>d.items||[])}
 function totalSets(){return allExercises().reduce((n,x)=>n+x.sets,0)}
@@ -364,11 +375,53 @@ function renderProgress(){
  $('measurementList').innerHTML=measurements.length?measurements.slice(0,8).map(x=>'<div class="measurement-row"><b>'+escapeHtml(x.date)+'</b><span>'+['bodyWeight','waist','chest','arm'].filter(k=>x[k]).map(k=>({bodyWeight:'Weight',waist:'Waist',chest:'Chest',arm:'Arm'}[k])+': '+escapeHtml(x[k])+' '+(k==='bodyWeight'?'kg':'cm')).join(' · ')+'</span></div>').join(''):'<div class="empty-inline">No body check-ins yet. Add one whenever you want to track a measurement.</div>';
 }
 function renderHistory(){$('historyList').innerHTML=state.history.length?state.history.map(h=>'<details class="history-card"><summary><span><b>'+escapeHtml(h.name)+'</b><small>'+escapeHtml(h.date)+' · '+formatTime(h.duration||0)+'</small></span><strong>'+((h.details||[]).length)+' sets</strong></summary><div class="history-detail">'+(h.details||[]).map(x=>'<div>'+escapeHtml(x.exercise)+' <b>'+escapeHtml(x.weight||'—')+' '+unit()+' × '+escapeHtml(x.reps||'—')+'</b><span> '+(x.setType||'working')+(x.rir!=null?' · RIR '+x.rir:'')+(x.rpe!=null?' · RPE '+x.rpe:'')+'</span></div>').join('')+'</div></details>').join(''):'<div class="empty-state">No workouts logged yet. Your completed sessions will show here.</div>'}
-function renderSettings(){$('unitSetting').textContent=unit().toUpperCase();$('themeSetting').textContent=state.settings.theme==='light'?'Light':'Dark';}
+function renderSettings(){$('unitSetting').textContent=unit().toUpperCase();$('themeSetting').textContent=state.settings.theme==='light'?'Light':'Dark';const lastBackup=Number(state.settings.lastBackupAt)||0;$('backupStatus').textContent=lastBackup?'Last downloaded '+new Date(lastBackup).toLocaleString():'No backup recorded on this device.';}
 function switchUnit(){const old=unit(),next=old==='kg'?'lb':'kg',factor=old==='kg'?2.20462262:1/2.20462262;if(!confirm('Convert all saved weights from '+old+' to '+next+'?'))return;Object.values(state.entries).forEach(v=>{if(v&&v.w!==''&&v.w!=null)v.w=Math.round(Number(v.w)*factor*10)/10});state.history.forEach(h=>(h.details||[]).forEach(x=>{if(x.weight!==''&&x.weight!=null)x.weight=Math.round(Number(x.weight)*factor*10)/10}));days.forEach(d=>d.items.forEach(x=>x.initial.forEach(v=>{if(v[0]!=null&&v[0]!=='')v[0]=Math.round(Number(v[0])*factor*10)/10})));state.settings.unit=next;save();render();showToast('Converted to '+next.toUpperCase())}
 function switchTheme(){state.settings.theme=state.settings.theme==='light'?'dark':'light';save();applyTheme();renderSettings()}
 function applyTheme(){document.body.classList.toggle('light-theme',state.settings.theme==='light')}
-function exportBackup(){const data={version:4,state,days};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='gymlog-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url)}
+function exportBackup(){
+ state.settings=state.settings||{};state.settings.lastBackupAt=Date.now();save();
+ const data={version:4,state,days},blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='gymlog-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);renderSettings();showToast('Backup download started.');
+}
+function validateBackup(data){
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid backup object');
+ const version=data.version==null?1:Number(data.version);
+ if(!Number.isInteger(version)||version<1||version>4)throw Error('Unsupported backup version');
+ if(!data.state||typeof data.state!=='object'||Array.isArray(data.state))throw Error('Missing app state');
+ if(!Array.isArray(data.days)||!data.days.length)throw Error('Missing workout days');
+ if(data.state.entries!=null&&(typeof data.state.entries!=='object'||Array.isArray(data.state.entries)))throw Error('Invalid set entries');
+ if(data.state.history!=null&&!Array.isArray(data.state.history))throw Error('Invalid workout history');
+ if(data.state.customExercises!=null&&!Array.isArray(data.state.customExercises))throw Error('Invalid custom exercises');
+ if(data.state.measurements!=null&&!Array.isArray(data.state.measurements))throw Error('Invalid measurements');
+ data.days.forEach((d,i)=>{
+  if(!d||typeof d!=='object'||Array.isArray(d)||!Array.isArray(d.items))throw Error('Invalid workout day '+(i+1));
+  d.items.forEach((x,j)=>{if(!(Array.isArray(x)||(x&&typeof x==='object'&&!Array.isArray(x))))throw Error('Invalid exercise '+(j+1)+' in day '+(i+1));if(!Array.isArray(x)&&x.name!=null&&typeof x.name!=='string')throw Error('Invalid exercise name')});
+ });
+ return version;
+}
+function importBackup(file){
+ const reader=new FileReader();
+ reader.onerror=()=>showToast('Could not read this backup file.');
+ reader.onload=()=>{
+  let data,version;
+  try{data=JSON.parse(reader.result);version=validateBackup(data)}catch(error){showToast('Backup rejected: '+(error.message||'invalid format'));return}
+  const exerciseCount=data.days.reduce((n,d)=>n+d.items.length,0),sessionCount=(data.state.history||[]).length;
+  if(!confirm('Restore GYMLOG backup v'+version+'?\n\n'+data.days.length+' training days · '+exerciseCount+' exercises · '+sessionCount+' saved sessions\n\nCurrent data will be replaced. Export a backup first if you want to keep it.'))return;
+  const oldState=state,oldDays=days,oldDay=day,oldSession=activeSession;
+  try{
+   state=JSON.parse(JSON.stringify(data.state));state.entries=state.entries||{};state.history=state.history||[];state.settings=state.settings||{};
+   days=normalizeDays(data.days);day=Math.max(0,Math.min(Number(state.day)||0,days.length-1));activeSession=state.activeSession||null;
+   if(!save())throw Error('The device could not save the restored data');
+   render();restoreSessionClock();showToast('Backup restored successfully.');
+  }catch(error){
+   state=oldState;days=oldDays;day=oldDay;activeSession=oldSession;state.activeSession=oldSession;
+   save();render();restoreSessionClock();showToast('Restore failed. Your previous data was kept.');
+   console.error('GYMLOG backup restore failed:',error);
+  }
+ }
+ reader.readAsText(file);
+}
 function importBackup(file){const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data.state||!Array.isArray(data.days))throw Error();if(!confirm('Restore this backup? Current data will be replaced.'))return;state=data.state;state.entries=state.entries||{};state.history=state.history||[];days=normalizeDays(data.days);save();render();showToast('Backup restored')}catch(e){showToast('This file is not a valid GYMLOG backup')}};reader.readAsText(file)}
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
