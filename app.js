@@ -257,9 +257,23 @@ function youtubeVideoId(value){
  try{const url=new URL(String(value||'').trim());if(!['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtube-nocookie.com','youtube-nocookie.com'].includes(url.hostname))return '';let id='';if(url.hostname.includes('youtu.be'))id=url.pathname.split('/').filter(Boolean)[0]||'';else if(url.pathname==='/watch')id=url.searchParams.get('v')||'';else if(/^\/(embed|shorts)\//.test(url.pathname))id=url.pathname.split('/')[2]||'';return /^[A-Za-z0-9_-]{11}$/.test(id)?id:''}catch(e){return ''}
 }
 function exerciseVideoMatch(name){
- const records=window.GYMLOG_VIDEO_EXERCISES||[],q=normalizeExerciseName(name);
+ const records=[...(window.GYMLOG_VIDEO_EXERCISES||[]),...(window.GYMLOG_SHORT_VIDEO_EXERCISES||[])],q=normalizeExerciseName(name);
  if(!q)return null;
- for(const record of records){if([record.name,...(record.aliases||[])].some(value=>normalizeExerciseName(value)===q))return record}
+ const tokens=value=>normalizeExerciseName(value).split(' ').filter(t=>t&&!['the','with','and','for','on','a','an','by','machine','exercise','variation','version'].includes(t));
+ const variants=records.map(record=>({record,names:[record.name,...(record.aliases||[])],norms:[record.name,...(record.aliases||[])].map(normalizeExerciseName)}));
+ for(const item of variants){if(item.norms.includes(q))return {...item.record,matchType:'exact'}}
+ const stop=new Set(['barbell','dumbbell','cable','machine','smith','plate','loaded','selectorized','single','arm','one','two','hand','grip','wide','close','neutral','underhand','overhand','reverse','alternating','seated','standing','lying','incline','decline','flat','bench','supported','support','chest','back','front','rear','high','low','rope','straight','bent','over','weighted','bodyweight','resistance','band','stability','ball','swiss','medicine']);
+ const movementTokens=tokens(q).filter(t=>!stop.has(t));
+ let best=null,bestScore=0,second=0;
+ for(const item of variants){for(const norm of item.norms){
+  const candidate=tokens(norm),shared=movementTokens.filter(t=>candidate.includes(t));
+  const movementScore=movementTokens.length?shared.length/movementTokens.length:0;
+  const overlap=shared.length/Math.max(1,new Set([...movementTokens,...candidate.filter(t=>!stop.has(t))]).size);
+  const equipmentMatch=tokens(q).some(t=>candidate.includes(t)&&stop.has(t))?0.08:0;
+  const score=movementScore*0.72+overlap*0.28+equipmentMatch;
+  if(score>bestScore){second=bestScore;bestScore=score;best={...item.record,matchType:'related',matchScore:score}}else if(score>second)second=score;
+ }}
+ if(bestScore>=0.52&&bestScore-second>=0.06)return best;
  return null;
 }
 function openExerciseTutorial(name){
