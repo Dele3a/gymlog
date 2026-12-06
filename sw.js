@@ -1,4 +1,4 @@
-const CACHE="gymlog-cache-v24";
+const CACHE="gymlog-cache-v25";
 const FILES=["./","./index.html","./app.js","./gym-exercises.js","./exercise-videos.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png"];
 
 self.addEventListener("install",event=>{
