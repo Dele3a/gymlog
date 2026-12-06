@@ -129,13 +129,26 @@ function estimateSuggestion(x){const a=progressionAdvice(x);return a.title+': '+
 function stats(){const workouts=state.history.length,vol=validWorkingSets().reduce((n,x)=>n+x.volume,0),prs={};validWorkingSets().forEach(x=>{prs[x.exercise]=Math.max(prs[x.exercise]||0,x.weight)});return {workouts,vol,prs,prCount:Object.keys(prs).length}}
 function weekCount(){const now=new Date(),start=new Date(now);start.setDate(now.getDate()-6);return state.history.filter(h=>{const d=new Date(h.timestamp||h.date);return !isNaN(d)&&d>=start}).length}
 function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>t.classList.remove('show'),2300)}
+
+function gamificationData(){const g=state.gamification||(state.gamification={points:0,awards:{},claimed:{}}),points=Math.max(0,Number(g.points)||0),ranks=[{name:'Rookie',min:0,next:300},{name:'Bronze',min:300,next:800},{name:'Silver',min:800,next:1600},{name:'Gold',min:1600,next:3000},{name:'Elite',min:3000,next:5000},{name:'Legend',min:5000,next:null}],rank=[...ranks].reverse().find(r=>points>=r.min)||ranks[0];return {g,points,rank,next:rank.next,progress:rank.next?Math.min(100,(points-rank.min)/(rank.next-rank.min)*100):100}}
+function missionProgress(){
+ const now=new Date(),weekStart=new Date(now);weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
+ const history=state.history||[],today=history.filter(h=>{const d=new Date(h.timestamp||h.date);return !isNaN(d)&&d.toDateString()===now.toDateString()}),week=history.filter(h=>{const d=new Date(h.timestamp||h.date);return !isNaN(d)&&d>=weekStart});
+ const countSets=items=>items.reduce((n,h)=>n+(h.details||[]).filter(x=>x.done&&(!x.setType||x.setType==='working')).length,0),sessions=history.length,sets=countSets(history);
+ return {dayKey:now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate(),weekKey:weekStart.getFullYear()+'-'+(weekStart.getMonth()+1)+'-'+weekStart.getDate(),daily:[{id:'daily-session',title:'Show up',desc:'Complete one training session today',value:today.length,target:1,reward:60},{id:'daily-sets',title:'Build the work',desc:'Log 8 completed working sets today',value:countSets(today),target:8,reward:40}],weekly:[{id:'weekly-sessions',title:'Consistency wins',desc:'Complete 3 training sessions this week',value:week.length,target:3,reward:150},{id:'weekly-sets',title:'Volume builder',desc:'Log 30 completed working sets this week',value:countSets(week),target:30,reward:100}],milestones:[{id:'milestone-5',title:'First five',desc:'Complete 5 lifetime sessions',value:sessions,target:5,reward:150,unlock:0},{id:'milestone-10',title:'Find your rhythm',desc:'Complete 10 lifetime sessions',value:sessions,target:10,reward:250,unlock:300},{id:'milestone-25',title:'Dedicated athlete',desc:'Complete 25 lifetime sessions',value:sessions,target:25,reward:500,unlock:800},{id:'milestone-100sets',title:'Hundred club',desc:'Log 100 completed working sets',value:sets,target:100,reward:250,unlock:300},{id:'milestone-500sets',title:'Strength architect',desc:'Log 500 completed working sets',value:sets,target:500,reward:600,unlock:1600}]};
+}
+function awardCompletedMissions(){const {g,points}=gamificationData(),m=missionProgress();g.awards=g.awards||{};const award=(key,amount)=>{if(g.awards[key])return;g.awards[key]=amount;g.points=(Number(g.points)||0)+amount};m.daily.forEach(q=>{if(q.value>=q.target)award(q.id+':'+m.dayKey,q.reward)});m.weekly.forEach(q=>{if(q.value>=q.target)award(q.id+':'+m.weekKey,q.reward)});m.milestones.forEach(q=>{if(q.value>=q.target&&points>=q.unlock)award(q.id,q.reward)})}
+function awardWorkoutSession(session){const g=state.gamification||(state.gamification={points:0,awards:{},claimed:{}});g.awards=g.awards||{};const id='session:'+session.id;if(g.awards[id])return;const sets=(session.details||[]).filter(x=>x.done&&(!x.setType||x.setType==='working')).length;const earned=50+Math.min(50,sets*5);g.awards[id]=earned;g.points=(Number(g.points)||0)+earned;awardCompletedMissions()}
+function missionCard(q,claimedKey,locked){const done=q.value>=q.target,claimed=!!gamificationData().g.awards[claimedKey];return '<article class="mission-card '+(locked?'mission-locked':'')+'"><div class="mission-card-top"><span class="mission-kind">'+(locked?'LOCKED':done?'COMPLETED':'MISSION')+'</span><b>+'+q.reward+' XP</b></div><h3>'+escapeHtml(q.title)+'</h3><p>'+escapeHtml(locked?'Unlock at '+q.unlock.toLocaleString()+' XP':q.desc)+'</p><div class="mission-progress"><span style="width:'+Math.min(100,q.value/q.target*100)+'%"></span></div><div class="mission-meta"><span>'+(locked?'Keep earning points':Math.min(q.value,q.target)+' / '+q.target)+'</span><span>'+(claimed?'Reward earned':done?'Reward added automatically':'In progress')+'</span></div></article>'}
+function renderMissions(){const {points,rank,next,progress,g}=gamificationData(),m=missionProgress();$('missionPoints').textContent=points.toLocaleString()+' XP';$('missionRank').textContent=rank.name;$('missionRankNext').textContent=next?(next-points).toLocaleString()+' XP to next rank':'Top rank reached';$('missionRankBar').style.width=progress+'%';const cards=(items,period)=>items.map(q=>missionCard(q,q.id+':'+(period==='daily'?m.dayKey:m.weekKey),false)).join('');$('dailyMissions').innerHTML=cards(m.daily,'daily');$('weeklyMissions').innerHTML=cards(m.weekly,'weekly');$('unlockedMissions').innerHTML=m.milestones.map(q=>missionCard(q,q.id,points<q.unlock)).join('');$('homeMissionSummary').textContent=points.toLocaleString()+' XP · '+rank.name+' rank'}
+
 function setTab(t){
  tab=t;
  document.querySelectorAll('[data-tab]').forEach(b=>{
   const active=b.dataset.tab===t;b.classList.toggle('active',active);
   if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
- ['home','workout','library','progress','history','settings'].forEach(k=>{
+ ['home','workout','library','progress','missions','history','settings'].forEach(k=>{
   const page=$(k+'Page'),active=k===t;page.classList.toggle('hidden',!active);page.setAttribute('aria-hidden',String(!active));
  });
  render();window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -143,7 +156,7 @@ function setTab(t){
 function render(){
  const s=stats();$('topDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});$('helloStats').textContent=s.workouts+' sessions logged · '+weekCount()+' this week';
  $('homeWorkouts').textContent=s.workouts;$('homeVolume').textContent=Math.round(s.vol).toLocaleString();$('homeExercises').textContent=countDistinct();$('homeWeek').textContent=weekCount();
- renderToday();renderWorkout();renderLibrary();renderProgress();renderHistory();renderSettings();
+ renderToday();renderWorkout();renderLibrary();renderProgress();renderMissions();renderHistory();renderSettings();
 }
 function countDistinct(){return new Set(allExercises().map(x=>x.name)).size}
 function renderToday(){
@@ -198,6 +211,7 @@ function finishWorkout(){
  if(!d.rest&&!details.length)return showToast('Log at least one set before finishing.');
  if(!confirm('Finish and save this session to workout history?'))return;
  const timestamp=Date.now(),duration=Math.floor(elapsedSession()/1000);state.history.unshift({id:uid(),timestamp,date:new Date(timestamp).toLocaleString(),day:day+1,name:d.name,details,duration});
+ awardWorkoutSession(state.history[0]);
  activeSession=null;sessionStart=null;sessionSeconds=0;clearInterval(sessionTicker);state.activeSession=null;save();render();showToast('Workout saved. Strong work.');
 }
 function startTimer(n){clearInterval(timer);remaining=n;$('timerOverlay').classList.remove('hidden');tick();timer=setInterval(()=>{remaining--;tick();if(remaining<=0){clearInterval(timer);$('timerValue').textContent='DONE';if(navigator.vibrate)navigator.vibrate([180,100,180])}},1000)}
