@@ -1,5 +1,5 @@
-const CACHE="gymlog-cache-v26";
-const FILES=["./","./index.html","./app.js","./gym-exercises.js","./exercise-videos.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png"];
+const CACHE="gymlog-cache-v27";
+const FILES=["./","./index.html","./app.js","./gym-exercises.js","./exercise-videos.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png","./font-anton.woff","./font-fira-400.woff","./font-fira-500.woff","./font-fira-600.woff"];
 
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{

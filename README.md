@@ -4,7 +4,8 @@
 - `index.html`, `app.js`: the app and your preloaded 8-day routine
 - `manifest.webmanifest`: installable app metadata
 - `sw.js`: offline caching
-- `icon.svg`: app icon
+- `icon.svg`, `icon-192.png`, `icon-512.png`: app icon
+- `font-*.woff`: bundled Anton and Fira Sans fonts so the app looks right offline (licence in `FONTS-LICENSE.txt`)
 
 ## Install on Android (free, using GitHub Pages)
 1. Sign in to GitHub and create a **public** repository named `gymlog`.
@@ -22,4 +23,4 @@ The app must be served over HTTPS for installation and offline support. GitHub P
 Workout data is stored locally in the browser on your phone. It is not uploaded to GitHub or a server. Use **History → Export backup** periodically to save a JSON backup. Clearing Chrome site data or uninstalling/resetting browser storage may erase local workout data.
 
 ## Updating the app
-Upload replacement files to the same GitHub repository. The service worker cache is versioned; if you change app files, update `gymlog-cache-v1` in `sw.js` to a new name (for example `gymlog-cache-v2`) so installed copies refresh.
+Upload replacement files to the same GitHub repository. The service worker cache is versioned; if you change app files, bump the `CACHE` name in `sw.js` (for example `gymlog-cache-v27` → `gymlog-cache-v28`) so installed copies refresh.
