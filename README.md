@@ -5,6 +5,7 @@
 - `manifest.webmanifest`: installable app metadata
 - `sw.js`: offline caching
 - `icon.svg`, `icon-192.png`, `icon-512.png`: app icon
+- `exercise-media.js`: pictures, line drawings and demo-video links for every Library exercise (see `CREDITS.md`)
 - `font-*.woff`: bundled Anton and Fira Sans fonts so the app looks right offline (licence in `FONTS-LICENSE.txt`)
 
 ## Install on Android (free, using GitHub Pages)
@@ -24,3 +25,6 @@ Workout data is stored locally in the browser on your phone. It is not uploaded 
 
 ## Updating the app
 Upload replacement files to the same GitHub repository. The service worker cache is versioned; if you change app files, bump the `CACHE` name in `sw.js` (for example `gymlog-cache-v27` → `gymlog-cache-v28`) so installed copies refresh.
+
+## Credits
+Exercise data by [RepDB](https://repdb.co) (repdb.co). Line drawings and steps by [Everkinetic](https://github.com/everkinetic/data), CC BY-SA 4.0. Demo video index from [free-exercise-db-with-videos](https://github.com/harshvishu/free-exercise-db-with-videos). Full details in `CREDITS.md`.

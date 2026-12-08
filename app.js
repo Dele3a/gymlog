@@ -316,38 +316,6 @@ function exerciseVideoMatch(name){
  if(bestScore>=0.52&&bestScore-second>=0.06)return best;
  return null;
 }
-function openExerciseTutorial(name){
- state.exerciseTutorials=state.exerciseTutorials||{};
- const saved=state.exerciseTutorials[name]||'',id=youtubeVideoId(saved),match=exerciseVideoMatch(name);
- const exercise=libraryItems().find(z=>z.name===name),asset=exercise?repdbMatch(exercise):null;
- const imageStart=repdbImage(asset,'start'),imagePeak=repdbImage(asset,'peak'),imageMain=repdbImage(asset,'main');
- const imageMarkup=(imageStart||imagePeak||imageMain)?'<div class="v13-exercise-images">'+(imageStart?'<figure><img src="'+escapeHtml(imageStart)+'" alt="'+escapeHtml(name)+' starting position" loading="lazy"><figcaption>START</figcaption></figure>':'')+(imagePeak?'<figure><img src="'+escapeHtml(imagePeak)+'" alt="'+escapeHtml(name)+' movement position" loading="lazy"><figcaption>MOVEMENT</figcaption></figure>':'')+(!imageStart&&!imagePeak&&imageMain?'<figure><img src="'+escapeHtml(imageMain)+'" alt="'+escapeHtml(name)+'" loading="lazy"><figcaption>REFERENCE</figcaption></figure>':'')+'</div>':'<div class="v13-image-unavailable">No reference picture is available for this exercise yet.</div>';
-
- const model=match?(match.videos&&match.videos.male?'male':'female'):'male';
- const videoUrl=match&&match.videos?match.videos[model]:'';
- const poster=match&&match.thumbnails?match.thumbnails[model]||match.thumbnails.male||match.thumbnails.female:'';
- const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(name+' exercise tutorial proper form');
- $('exerciseModalTitle').textContent=name;$('exerciseModalSubtitle').textContent='Video tutorial';
- const player=id?'<div class="v10-video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+id+'?rel=0" title="'+escapeHtml(name)+' tutorial video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>':videoUrl?'<div class="v10-video-frame"><video controls playsinline preload="metadata" poster="'+escapeHtml(poster)+'"><source src="'+escapeHtml(videoUrl)+'" type="video/mp4">Your browser does not support this video.</video></div>':'<div class="v10-video-empty"><div class="v10-video-icon">'+ic('play',1)+'</div><b>No video available yet</b><p>Use these reference pictures to check the exercise positions.</p>'+imageMarkup+'<a class="btn" href="'+searchUrl+'" target="_blank" rel="noopener">Find a tutorial on YouTube'+ic('external')+'</a></div>';
- $('exerciseModalBody').innerHTML='<section class="v10-tutorial-panel">'+player+(videoUrl&&!id?'<small class="v10-video-source">Matched exercise demonstration · duration is shown by the player when loaded</small>':'')+'<div class="v10-video-link"><label for="tutorialUrl">'+(id?'Saved YouTube tutorial':'Add your own YouTube tutorial (optional)')+'</label><div><input id="tutorialUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/shorts/..." value="'+escapeHtml(saved)+'"><button type="button" class="btn primary" id="saveTutorialUrl">Save link</button></div><small>Shorts, standard YouTube and youtu.be links are supported. Your saved link takes priority over the built-in demo.</small></div>'+(id?'<div class="v10-video-actions"><a class="text-btn" href="'+searchUrl+'" target="_blank" rel="noopener">Find a different tutorial'+ic('external')+'</a><button type="button" class="text-btn" id="removeTutorialUrl">Remove saved link</button></div>':'')+'<small class="v10-video-source">Exercise video dataset: <a href="https://github.com/harshvishu/free-exercise-db-with-videos" target="_blank" rel="noopener">Free Exercise DB with Videos</a> · MIT-licensed dataset</small></section>';
- $('saveTutorialUrl').onclick=()=>{const raw=$('tutorialUrl').value.trim();if(!raw){showToast('Paste a YouTube video link first.');return}if(!youtubeVideoId(raw))return showToast('Enter a valid YouTube video link.');state.exerciseTutorials=state.exerciseTutorials||{};state.exerciseTutorials[name]=raw;if(!save())return;openExerciseTutorial(name);showToast('Tutorial saved for '+name+'.')};
- $('removeTutorialUrl')?.addEventListener('click',()=>{delete state.exerciseTutorials[name];save();openExerciseTutorial(name);showToast('Saved tutorial removed.')});
- $('exerciseModal').classList.remove('hidden');
-}
-function openExerciseDetails(name){
- const x=libraryItems().find(z=>z.name===name);if(!x)return;
- const asset=repdbMatch(x),ev=exerciseEvidence(x),primary=asset?asset.primary_muscles.map(muscleDisplay):x.primary,secondary=asset?asset.secondary_muscles.map(muscleDisplay):x.secondary;
- $('exerciseModalTitle').textContent=x.name;$('exerciseModalSubtitle').textContent=x.muscle+' · '+x.equipment;
- const instructions=asset&&asset.instructions_en&&asset.instructions_en.length?asset.instructions_en:x.instructions;
- const tips=asset&&asset.tips_en&&asset.tips_en.length?asset.tips_en:x.mistakes;
- const muscles={primary,secondary};
- const community=communitySummary(x.name);
- $('exerciseModalBody').innerHTML='<div class="v6-detail-layout"><div class="v6-detail-main"><section class="v6-info-panel"><div class="v6-section-kicker">Movement details</div><div class="v6-muscle-panel"><div><b>Target muscle map</b><small>'+(asset?'Based on RepDB primary and secondary muscle metadata.':'Estimated from GYMLOG movement classification; verify against your technique.')+'</small></div>'+muscleMapSvg(muscles)+'</div><div class="v6-section-kicker">Coaching</div><h3>How to perform</h3><ol>'+instructions.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ol><h3>Coaching cues</h3><ul>'+tips.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ul></section></div><aside class="v6-detail-side"><section class="v6-score-card"><div class="v6-section-kicker">Selection guide</div><div class="v6-score">'+ev.fit+'<small>/100</small></div><b>'+ev.label+'</b><p>'+ev.explanation+'</p><div class="v6-evidence-line"><span>Research confidence</span><b>'+ev.confidence+'</b></div><small class="v6-disclaimer">This is a transparent practical-fit heuristic, not a clinical ranking or a measured hypertrophy effect.</small></section><section class="v6-info-panel"><h3>Muscles involved</h3><div class="v6-muscle-tags">'+primary.map(m=>'<span class="primary">'+escapeHtml(m)+' · primary</span>').join('')+secondary.map(m=>'<span>'+escapeHtml(m)+' · secondary</span>').join('')+'</div><div class="v6-fact-grid"><div><small>EQUIPMENT</small><b>'+escapeHtml(x.equipment)+'</b></div><div><small>LEVEL</small><b>'+escapeHtml(x.difficulty)+'</b></div><div><small>DEFAULT PLAN</small><b>'+x.sets+' × '+x.min+'–'+x.max+'</b></div><div><small>MECHANIC</small><b>'+escapeHtml(asset?.mechanic||x.pattern)+'</b></div></div></section><section class="v6-info-panel"><h3>What research supports</h3><p>Progressive resistance training reliably improves strength and muscle size. Research supports choosing movements you can perform consistently and progressively overload; it does not establish a universal winner for every muscle or person.</p><p>Exercise variation and range of motion can influence regional adaptations, but findings differ by muscle and movement.</p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/" target="_blank" rel="noopener">ACSM evidence overview ↗</a> · <a href="https://pubmed.ncbi.nlm.nih.gov/35438660/" target="_blank" rel="noopener">Exercise variation review ↗</a></section><section class="v6-info-panel"><h3>Community feedback</h3><div class="v6-community-score">'+(community.count?community.average.toFixed(1)+' / 5':'Not rated yet')+'</div><p>'+community.count+' ratings saved on this device. Ratings are private and are not represented as internet-wide feedback.</p><div class="v6-community-note"><b>What lifters discuss online</b><p>Community threads show mixed preferences: many lifters combine machines and free weights, choosing based on comfort, stability, available equipment and progression. These are anecdotes, not effectiveness trials.</p><a href="https://www.reddit.com/r/workout/comments/1mly4qk/is_there_a_difference_between_machines_and_free/" target="_blank" rel="noopener">Read discussion ↗</a> · <a href="https://www.reddit.com/r/naturalbodybuilding/comments/1oix50a/how_much_does_exercise_selection_actually_matter/" target="_blank" rel="noopener">Exercise selection discussion ↗</a></div><div class="v6-rate-row"><label for="exerciseRating">Your rating</label><select id="exerciseRating"><option value="">Rate this movement</option><option value="5">5 · Excellent</option><option value="4">4 · Very good</option><option value="3">3 · Good</option><option value="2">2 · Fair</option><option value="1">1 · Poor</option></select></div><button class="btn" id="saveExerciseRating">Save rating</button></section><section class="v6-info-panel"><h3>Alternatives</h3><ul>'+x.alternatives.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ul></section><div class="exercise-dialog-actions"><button class="btn" data-modal-tutorial="'+escapeHtml(x.name)+'">'+ic('play',1)+'Watch tutorial</button><button class="btn primary" data-modal-add="'+escapeHtml(x.name)+'">'+ic('plus')+'Add to current day</button><button class="btn" data-modal-fav="'+escapeHtml(x.name)+'">'+((state.libraryFavorites||[]).includes(x.name)?ic('star',1)+'Saved':ic('star')+'Favorite')+'</button></div></aside></div><p class="v6-attribution">Exercise data and anatomy metadata by <a href="https://repdb.co/" target="_blank" rel="noopener">RepDB</a> · <a href="https://github.com/RepDB/exercise-dataset" target="_blank" rel="noopener">dataset and license</a>.</p>';
- $('exerciseModalBody').querySelector('[data-modal-add]').onclick=()=>addLibraryExercise(x.name);$('exerciseModalBody').querySelector('[data-modal-tutorial]').onclick=()=>openExerciseTutorial(x.name);
- $('exerciseModalBody').querySelector('[data-modal-fav]').onclick=()=>{toggleLibraryFavorite(x.name);openExerciseDetails(x.name)};
- $('saveExerciseRating').onclick=()=>{const v=Number($('exerciseRating').value);if(!v)return showToast('Choose a rating first.');state.exerciseRatings=state.exerciseRatings||{};state.exerciseRatings[x.name]=v;save();openExerciseDetails(x.name);showToast('Your private rating was saved.')};
- $('exerciseModal').classList.remove('hidden');
-}
 
 function toggleLibraryFavorite(name){state.libraryFavorites=state.libraryFavorites||[];const i=state.libraryFavorites.indexOf(name);if(i>=0)state.libraryFavorites.splice(i,1);else state.libraryFavorites.push(name);save();renderLibrary()}
 function addLibraryExercise(name){
@@ -365,32 +333,141 @@ function createCustomExercise(){
  if(!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(min)||min<1||!Number.isInteger(max)||max<min)return showToast('Check your set and rep values.');
  state.customExercises=state.customExercises||[];state.customExercises.push({id:uid(),name:name.trim(),muscle,equipment,sets,min,max,unit:'reps',rest:90,initial:[]});save();renderLibrary();showToast('Custom exercise saved to your library.');
 }
+// ---------- V17 Library: movement groups, open exercise media and one exercise sheet ----------
+// Pictures come from exercise-media.js (RepDB illustrations + Everkinetic line drawings), videos from exercise-videos.js.
+const MEDIA=window.GYMLOG_MEDIA||{g:{},i:{},s:{},rpBase:'',ekBase:''};
+const MUSCLE_ORDER=['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Quadriceps','Hamstrings','Glutes','Calves','Core','Other'];
+const EQUIP_CLASSES=['All','Barbell','Dumbbell','Cable','Machine','Bodyweight'];
+let libEquip='All',libPlan=false,libShown=36,libObserver=null,sheet=null,videoIndex=null,mediaKeys=null;
+function movementOf(name){return String(name||'').split(' — ')[0]}
+function equipClass(e){const s=String(e||'').toLowerCase();return /dumbbell/.test(s)?'Dumbbell':/cable|rope/.test(s)?'Cable':/machine|smith|lever|sled/.test(s)?'Machine':/barbell|ez|bar\b/.test(s)?'Barbell':/body|bench|chair|hanging|none|captain|roman/.test(s)||!s?'Bodyweight':'Other'}
+function videoRecord(name){if(!name)return null;if(!videoIndex){videoIndex=new Map();[...(window.GYMLOG_VIDEO_EXERCISES||[]),...(window.GYMLOG_SHORT_VIDEO_EXERCISES||[])].forEach(v=>videoIndex.set(v.name,v))}return videoIndex.get(name)||null}
+function mediaRecord(name){
+ const own=MEDIA.i&&MEDIA.i[name];
+ if(own&&(own.r||own.e||own.v))return own;
+ const g=MEDIA.g&&MEDIA.g[(own&&own.g)||movementOf(name)];
+ if(g)return g;
+ // Custom or renamed exercises borrow the media of a movement named inside them, e.g. "Paused Lat Pulldown".
+ if(!mediaKeys)mediaKeys=Object.keys(MEDIA.g||{}).map(k=>[k,normalizeExerciseName(k)]).sort((a,b)=>b[1].length-a[1].length);
+ const n=' '+normalizeExerciseName(name)+' ',hit=mediaKeys.find(([,kn])=>kn&&n.includes(' '+kn+' '));
+ return hit?Object.assign({vClose:1},MEDIA.g[hit[0]]):null;
+}
+function exerciseMedia(x){
+ const rec=mediaRecord(x.name),out={frames:[],line:[],video:null,videoClose:false,steps:null,sources:[]};
+ if(rec&&rec.r){out.frames=rec.r.map(s=>MEDIA.rpBase+s+'.webp');out.sources.push('repdb')}
+ if(rec&&rec.e&&rec.e.length){out.line=rec.e.map(s=>MEDIA.ekBase+s+'.svg');out.steps=(MEDIA.s||{})[rec.e[0].slice(0,4)]||null;out.sources.push('everkinetic')}
+ if(!out.frames.length){const a=repdbMatch(x);if(a){out.frames=[repdbImage(a,'start'),repdbImage(a,'peak')].filter((u,i,arr)=>u&&arr.indexOf(u)===i);if(out.frames.length)out.sources.push('repdb')}}
+ let v=rec&&rec.v?videoRecord(rec.v):null;if(v&&rec.vClose)out.videoClose=true;
+ if(!v){const m=exerciseVideoMatch(x.name);if(m){v=m;out.videoClose=m.matchType!=='exact'}}
+ if(v&&v.videos){const model=v.videos.male?'male':'female';out.video={name:v.name,url:v.videos[model]||'',poster:v.thumbnails?(v.thumbnails[model]||v.thumbnails.male||v.thumbnails.female||''):''};if(!out.video.url)out.video=null}
+ if(out.video)out.sources.push('video');
+ return out;
+}
+function tileImage(g){
+ for(const x of g.variants){const r=mediaRecord(x.name);if(r&&r.r&&r.r.length)return MEDIA.rpBase+r.r[0]+'.webp';if(r&&r.e&&r.e.length)return MEDIA.ekBase+r.e[0]+'.svg'}
+ const a=repdbMatch(g.variants[0]);return a?repdbImage(a,'start')||repdbImage(a,'main'):'';
+}
+function libraryGroups(){
+ const groups=new Map(),plan=new Set(allExercises().map(x=>x.name)),favs=state.libraryFavorites||[],rank={routine:0,custom:1,catalog:2,repdb:3};
+ libraryItems().forEach((x,i)=>{
+  // Plan exercises join the movement they belong to (e.g. "Cable Chest Fly" sits under Chest Fly).
+  const own=x.source!=='catalog'&&MEDIA.i?MEDIA.i[x.name]:null,parent=own&&own.g&&MEDIA.g[own.g]?own.g:null;
+  const name=x.source==='catalog'?movementOf(x.name):(parent||x.name),k=normalizeExerciseName(name);
+  let g=groups.get(k);if(!g){g={name,muscle:x.muscle||'Other',variants:[],equipment:new Set(),fav:false,plan:false,video:false};groups.set(k,g)}
+  x._i=i;g.variants.push(x);g.equipment.add(equipClass(x.equipment));
+  if(favs.includes(x.name))g.fav=true;if(plan.has(x.name))g.plan=true;
+  const r=mediaRecord(x.name);if(r&&r.v)g.video=true;
+ });
+ groups.forEach(g=>g.variants.sort((a,b)=>(rank[a.source]??4)-(rank[b.source]??4)||a._i-b._i));
+ return [...groups.values()];
+}
+function findGroup(name){const n=normalizeExerciseName(name),gs=libraryGroups();return gs.find(g=>normalizeExerciseName(g.name)===n)||gs.find(g=>g.variants.some(v=>normalizeExerciseName(v.name)===n))||null}
+function variantLabel(x,g){if(x.source==='routine'||x.source==='custom')return x.name===g.name?'Your plan':x.name;const s=x.name.startsWith(g.name+' — ')?x.name.slice(g.name.length+3):x.name;return s}
+function libraryTile(g){
+ const img=tileImage(g),v=g.variants[0];
+ return '<button type="button" class="lib-tile" data-open="'+escapeHtml(g.name)+'"><span class="lib-media"><b class="lib-mono" aria-hidden="true">'+escapeHtml(g.muscle.slice(0,2).toUpperCase())+'</b>'+(img?'<img src="'+escapeHtml(img)+'" alt="" loading="lazy" decoding="async">':'')+(g.video?'<span class="lib-badge" aria-label="Has a video">'+ic('play',1)+'</span>':'')+(g.fav?'<span class="lib-fav" aria-label="Favorite">'+ic('star')+'</span>':'')+'</span><span class="lib-name">'+escapeHtml(g.name)+'</span><span class="lib-sub">'+(g.variants.length>1?g.variants.length+' variations':escapeHtml(v.equipment||g.muscle))+(g.plan?' · <em>In your plan</em>':'')+'</span></button>';
+}
 function renderLibrary(){
- // Text-only library: the catalogue remains usable even when optional RepDB data is offline.
- const all=libraryItems(),muscles=['All',...new Set(all.map(x=>x.muscle))],equipment=['All',...new Set(all.map(x=>x.equipment))];
- $('muscleFilters').innerHTML=muscles.map(m=>'<button type="button" class="filter-chip '+(filter===m?'active':'')+'" data-filter="'+escapeHtml(m)+'" aria-pressed="'+(filter===m)+'">'+escapeHtml(m)+'</button>').join('');
- $('muscleFilters').querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;renderLibrary()});
- const ef=$('equipmentFilter'),current=ef.value;ef.innerHTML=equipment.map(x=>'<option value="'+escapeHtml(x)+'">'+escapeHtml(x==='All'?'All equipment':x)+'</option>').join('');ef.value=equipment.includes(current)?current:'All';
- const q=$('librarySearch').value.trim().toLowerCase(),favoritesOnly=$('favoritesOnly').classList.contains('active'),favorites=state.libraryFavorites||[],sort=$('librarySort')?.value||'recommended',difficulty=$('difficultyFilter').value;
- let matches=all.filter(x=>(filter==='All'||x.muscle===filter)&&(ef.value==='All'||x.equipment===ef.value)&&(difficulty==='All'||x.difficulty===difficulty)&&(!favoritesOnly||favorites.includes(x.name))&&(x.name.toLowerCase().includes(q)||x.muscle.toLowerCase().includes(q)||x.equipment.toLowerCase().includes(q)||x.primary.some(m=>String(m).toLowerCase().includes(q))));
- if(sort==='alpha')matches.sort((a,b)=>a.name.localeCompare(b.name));
- else matches.sort((a,b)=>exerciseEvidence(b).fit-exerciseEvidence(a).fit||a.name.localeCompare(b.name));
- const activeFilters=filter!=='All'||ef.value!=='All'||difficulty!=='All'||favoritesOnly||!!q;
- $('libraryCount').textContent=matches.length+' of '+all.length+' exercises'+(exerciseVisualStatus==='loading'?' · details syncing':exerciseVisualStatus==='unavailable'?' · offline catalogue':'');
- $('clearLibrarySearch').classList.toggle('hidden',!q);
- $('clearLibraryFilters').classList.toggle('hidden',!activeFilters);
- $('favoritesOnly').classList.toggle('active',favoritesOnly);$('favoritesOnly').setAttribute('aria-pressed',String(favoritesOnly));
- $('libraryList').innerHTML=matches.map(x=>{
-  const ev=exerciseEvidence(x),saved=favorites.includes(x.name);
-  return '<article class="library-item v7-library-card"><div class="v7-library-card-top"><div class="lib-icon" aria-hidden="true">'+escapeHtml(x.muscle.slice(0,2).toUpperCase())+'</div><div class="lib-info"><b>'+escapeHtml(x.name)+'</b><span>'+escapeHtml(x.muscle)+' · '+escapeHtml(x.equipment)+'</span></div><button type="button" class="v7-favorite '+(saved?'is-saved':'')+'" data-fav="'+escapeHtml(x.name)+'" aria-label="'+(saved?'Remove from':'Add to')+' favorites" aria-pressed="'+saved+'">'+ic('star')+'</button></div><div class="v7-library-meta"><span>'+escapeHtml(x.difficulty)+'</span><span>'+x.sets+' sets · '+x.min+'–'+x.max+' reps</span><span>'+ev.fit+'/100 fit</span></div><div class="v7-library-actions"><button type="button" class="btn" data-detail="'+escapeHtml(x.name)+'">Details</button><button type="button" class="btn primary" data-add="'+escapeHtml(x.name)+'">'+ic('plus')+'Add to plan</button></div></article>';
- }).join('')||'<div class="empty-state v7-empty"><b>No exercises found</b><span>Try another search or clear your filters.</span><button type="button" class="btn" id="resetLibraryEmpty">Reset search and filters</button></div>';
- $('libraryList').querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openExerciseDetails(b.dataset.detail));
- $('libraryList').querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleLibraryFavorite(b.dataset.fav));
- $('libraryList').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addLibraryExercise(b.dataset.add));
+ const q=$('librarySearch').value.trim().toLowerCase(),sort=$('librarySort').value||'alpha',favOnly=$('favoritesOnly').classList.contains('active'),all=libraryGroups();
+ const counts={};all.forEach(g=>counts[g.muscle]=(counts[g.muscle]||0)+1);
+ const muscles=['All',...MUSCLE_ORDER.filter(m=>counts[m]),...Object.keys(counts).filter(m=>!MUSCLE_ORDER.includes(m)).sort()];
+ if(!muscles.includes(filter))filter='All';
+ $('muscleFilters').innerHTML=muscles.map(m=>'<button type="button" class="filter-chip '+(filter===m?'active':'')+'" data-filter="'+escapeHtml(m)+'" aria-pressed="'+(filter===m)+'">'+escapeHtml(m)+'<span class="chip-count">'+(m==='All'?all.length:counts[m])+'</span></button>').join('');
+ $('muscleFilters').querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;libShown=36;renderLibrary()});
+ $('equipmentChips').innerHTML=EQUIP_CLASSES.map(e=>'<button type="button" class="filter-chip sm '+(libEquip===e?'active':'')+'" data-equip="'+e+'" aria-pressed="'+(libEquip===e)+'">'+(e==='All'?'Any equipment':e)+'</button>').join('');
+ $('equipmentChips').querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{libEquip=b.dataset.equip;libShown=36;renderLibrary()});
+ $('planOnly').classList.toggle('active',libPlan);$('planOnly').setAttribute('aria-pressed',String(libPlan));
+ $('favoritesOnly').setAttribute('aria-pressed',String(favOnly));
+ const hit=g=>!q||g.name.toLowerCase().includes(q)||g.muscle.toLowerCase().includes(q)||g.variants.some(v=>v.name.toLowerCase().includes(q)||String(v.equipment||'').toLowerCase().includes(q)||(v.primary||[]).some(m=>String(m).toLowerCase().includes(q)));
+ const list=all.filter(g=>(filter==='All'||g.muscle===filter)&&(libEquip==='All'||g.equipment.has(libEquip))&&(!favOnly||g.fav)&&(!libPlan||g.plan)&&hit(g));
+ const fit=new Map();if(sort==='fit')list.forEach(g=>fit.set(g,Math.max(...g.variants.map(v=>exerciseEvidence(v).fit))));
+ const byName=(a,b)=>sort==='fit'?fit.get(b)-fit.get(a)||a.name.localeCompare(b.name):a.name.localeCompare(b.name);
+ const sectioned=!q&&filter==='All',mRank=m=>{const i=MUSCLE_ORDER.indexOf(m);return i<0?99:i};
+ list.sort((a,b)=>sectioned?mRank(a.muscle)-mRank(b.muscle)||a.muscle.localeCompare(b.muscle)||byName(a,b):byName(a,b));
+ const shown=list.slice(0,libShown),inList={};list.forEach(g=>inList[g.muscle]=(inList[g.muscle]||0)+1);
+ let html='',last='';
+ shown.forEach(g=>{if(sectioned&&g.muscle!==last){if(last)html+='</div>';html+='<h3 class="lib-section"><span>'+escapeHtml(g.muscle)+'</span><small>'+inList[g.muscle]+'</small></h3><div class="lib-grid">';last=g.muscle}else if(!sectioned&&!last){html+='<div class="lib-grid">';last='-'}html+=libraryTile(g)});
+ if(last)html+='</div>';
+ if(list.length>libShown)html+='<div class="lib-more" id="libraryMore"><button type="button" class="btn" id="libraryMoreBtn">Show '+Math.min(36,list.length-libShown)+' more</button></div>';
+ const active=filter!=='All'||libEquip!=='All'||favOnly||libPlan||!!q;
+ $('libraryList').innerHTML=html||'<div class="empty-state v7-empty"><b>No exercises match</b><span>Try another search or clear the filters.</span><button type="button" class="btn" id="resetLibraryEmpty">Clear search and filters</button></div>';
+ const variants=list.reduce((n,g)=>n+g.variants.length,0);
+ $('libraryCount').textContent=list.length+' movement'+(list.length===1?'':'s')+' · '+variants+' exercise'+(variants===1?'':'s')+(exerciseVisualStatus==='loading'?' · syncing more':'');
+ $('clearLibrarySearch').classList.toggle('hidden',!q);$('clearLibraryFilters').classList.toggle('hidden',!active);
+ $('libraryList').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openExerciseDetails(b.dataset.open));
  $('resetLibraryEmpty')?.addEventListener('click',resetLibraryFilters);
+ const more=$('libraryMore');if(libObserver){libObserver.disconnect();libObserver=null}
+ if(more){$('libraryMoreBtn').onclick=()=>{libShown+=36;renderLibrary()};if('IntersectionObserver'in window){libObserver=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&tab==='library'){libObserver.disconnect();libObserver=null;libShown+=36;renderLibrary()}},{rootMargin:'400px'});libObserver.observe(more)}}
 }
 function resetLibraryFilters(){
- filter='All';$('librarySearch').value='';$('equipmentFilter').value='All';$('difficultyFilter').value='All';$('favoritesOnly').classList.remove('active');renderLibrary();
+ filter='All';libEquip='All';libPlan=false;libShown=36;$('librarySearch').value='';$('favoritesOnly').classList.remove('active');renderLibrary();
+}
+function openExerciseTutorial(name){openExerciseDetails(name,{mode:'video',variant:name})}
+function openExerciseDetails(name,opts){
+ opts=opts||{};const g=findGroup(name);if(!g){showToast('That exercise is not in the library.');return}
+ const x=g.variants.find(v=>v.name===(opts.variant||name))||g.variants[0];
+ sheet={group:g.name,variant:x.name,mode:opts.mode||null};
+ renderExerciseSheet();$('exerciseModal').classList.remove('hidden');$('exerciseModal').querySelector('.exercise-dialog').scrollTop=0;
+}
+function renderExerciseSheet(){
+ const g=findGroup(sheet.group);if(!g)return;const x=g.variants.find(v=>v.name===sheet.variant)||g.variants[0];sheet.variant=x.name;
+ const media=exerciseMedia(x),asset=repdbMatch(x),saved=(state.exerciseTutorials||{})[x.name]||'',yt=youtubeVideoId(saved),isFav=(state.libraryFavorites||[]).includes(x.name),ev=exerciseEvidence(x),inPlan=allExercises().some(z=>z.name===x.name);
+ const modes=[];if(yt)modes.push(['yt','Your video']);if(media.video)modes.push(['video','Video']);if(media.frames.length)modes.push(['anim','Animation']);if(media.line.length)modes.push(['line','Line drawing']);
+ let mode=modes.some(m=>m[0]===sheet.mode)?sheet.mode:(modes[0]||[''])[0];sheet.mode=mode;
+ const anim=(frames,cls)=>'<div class="ex-anim '+cls+(frames.length>1?' is-looping':'')+'">'+frames.map((f,i)=>'<img src="'+escapeHtml(f)+'" alt="'+escapeHtml(x.name)+(i?' — end position':' — start position')+'"'+(i?' class="ex-frame-b"':'')+'>').join('')+'</div>';
+ const ytSearch='https://www.youtube.com/results?search_query='+encodeURIComponent(x.name+' exercise form tutorial');
+ let stage='';
+ if(mode==='yt')stage='<div class="ex-video"><iframe src="https://www.youtube-nocookie.com/embed/'+yt+'?rel=0" title="'+escapeHtml(x.name)+' tutorial" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>';
+ else if(mode==='video')stage='<div class="ex-video"><video id="sheetVideo" src="'+escapeHtml(media.video.url)+'" poster="'+escapeHtml(media.video.poster)+'" autoplay muted loop playsinline controls preload="auto"></video></div><p class="ex-caption">'+(media.videoClose?'Closest demo: ':'Demo: ')+escapeHtml(media.video.name)+'</p>';
+ else if(mode==='anim')stage=anim(media.frames,'is-art')+'<p class="ex-caption">Start and end position, looping</p>';
+ else if(mode==='line')stage=anim(media.line,'is-line')+'<p class="ex-caption">Line drawing: start and end position</p>';
+ else stage='<div class="ex-empty"><b class="lib-mono">'+escapeHtml(g.muscle.slice(0,2).toUpperCase())+'</b><p>No picture or video for this one yet.</p><a class="btn sm" href="'+ytSearch+'" target="_blank" rel="noopener">Find a tutorial on YouTube'+ic('external')+'</a></div>';
+ const tabs=modes.length>1?'<div class="ex-tabs" role="tablist">'+modes.map(m=>'<button type="button" role="tab" aria-selected="'+(m[0]===mode)+'" class="'+(m[0]===mode?'active':'')+'" data-mode="'+m[0]+'">'+(m[0]==='video'||m[0]==='yt'?ic('play',1):'')+m[1]+'</button>').join('')+'</div>':'';
+ const variants=g.variants.length>1?'<div class="ex-block"><h3>Variation <small>'+g.variants.length+'</small></h3><div class="ex-variants">'+g.variants.map(v=>'<button type="button" class="filter-chip sm '+(v.name===x.name?'active':'')+'" data-variant="'+escapeHtml(v.name)+'" aria-pressed="'+(v.name===x.name)+'">'+(v.source==='routine'?'<i class="plan-dot" aria-label="In your plan"></i>':'')+escapeHtml(variantLabel(v,g))+'</button>').join('')+'</div></div>':'';
+ const steps=(asset&&asset.instructions_en&&asset.instructions_en.length?asset.instructions_en:null)||media.steps||x.instructions||[];
+ const cues=(asset&&asset.tips_en&&asset.tips_en.length?asset.tips_en:null)||x.mistakes||[];
+ const primary=asset?asset.primary_muscles.map(muscleDisplay):(x.primary||[x.muscle]),secondary=asset?asset.secondary_muscles.map(muscleDisplay):(x.secondary||[]);
+ const credits=[media.sources.includes('repdb')?'Illustrations: <a href="https://repdb.co" target="_blank" rel="noopener">RepDB (repdb.co)</a>':'',media.sources.includes('everkinetic')?'Line drawings'+(media.steps&&!(asset&&asset.instructions_en&&asset.instructions_en.length)?' and steps':'')+': <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>':'',media.video?'Video: <a href="https://github.com/harshvishu/free-exercise-db-with-videos" target="_blank" rel="noopener">free-exercise-db-with-videos</a>':''].filter(Boolean).join(' · ');
+ $('exerciseModalTitle').textContent=x.name;$('exerciseModalSubtitle').textContent=x.muscle+' · '+(x.equipment||'Bodyweight')+(inPlan?' · In your plan':'');
+ $('exerciseModalBody').innerHTML='<div class="ex-stage">'+stage+'</div>'+tabs+
+  '<div class="ex-actions"><button type="button" class="btn primary" data-sheet-add>'+ic('plus')+(inPlan?'Add again':'Add to '+escapeHtml(days[day].rest?'plan':days[day].name.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())))+'</button><button type="button" class="btn'+(isFav?' is-saved':'')+'" data-sheet-fav aria-pressed="'+isFav+'">'+ic('star')+(isFav?'Saved':'Save')+'</button><a class="btn ghost" href="'+ytSearch+'" target="_blank" rel="noopener">YouTube'+ic('external')+'</a></div>'+
+  variants+
+  '<div class="ex-cols"><div>'+(steps.length?'<div class="ex-block"><h3>How to do it</h3><ol class="ex-steps">'+steps.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ol></div>':'')+(cues.length?'<div class="ex-block"><h3>'+(asset&&asset.tips_en&&asset.tips_en.length?'Coaching cues':'Avoid')+'</h3><ul class="ex-cues">'+cues.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ul></div>':'')+'</div>'+
+  '<div><div class="ex-block"><h3>Muscles worked</h3>'+muscleMapSvg({primary,secondary})+'<div class="v6-muscle-tags">'+primary.map(m=>'<span class="primary">'+escapeHtml(m)+'</span>').join('')+secondary.map(m=>'<span>'+escapeHtml(m)+'</span>').join('')+'</div></div></div></div>'+
+  '<details class="ex-more"><summary>Selection guide<span>'+ev.fit+'/100</span></summary><p>'+escapeHtml(ev.label)+'. '+escapeHtml(ev.explanation)+'</p><p class="tiny muted">'+escapeHtml(ev.confidence)+'</p>'+(x.alternatives&&x.alternatives.length?'<p><b>Alternatives:</b> '+x.alternatives.map(escapeHtml).join(', ')+'</p>':'')+'</details>'+
+  '<details class="ex-more"><summary>Your rating<span>'+((state.exerciseRatings||{})[x.name]?(state.exerciseRatings[x.name]+'/5'):'Not rated')+'</span></summary><div class="v6-rate-row"><label for="exerciseRating">How well does it work for you?</label><select id="exerciseRating"><option value="">Choose</option>'+[5,4,3,2,1].map(n=>'<option value="'+n+'"'+((state.exerciseRatings||{})[x.name]==n?' selected':'')+'>'+n+' · '+['','Poor','Fair','Good','Very good','Excellent'][n]+'</option>').join('')+'</select></div><button type="button" class="btn sm" id="saveExerciseRating">Save rating</button></details>'+
+  '<details class="ex-more"'+(yt?'':'')+'><summary>Your own video<span>'+(yt?'Saved':'Optional')+'</span></summary><div class="v10-video-link"><label for="tutorialUrl">YouTube link</label><div><input id="tutorialUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/shorts/…" value="'+escapeHtml(saved)+'"><button type="button" class="btn primary" id="saveTutorialUrl">Save link</button></div><small>Shorts, standard and youtu.be links work. Your link shows first.</small>'+(yt?'<button type="button" class="text-btn" id="removeTutorialUrl">'+ic('trash')+'Remove saved link</button>':'')+'</div></details>'+
+  (credits?'<p class="ex-credits">'+credits+'</p>':'');
+ const body=$('exerciseModalBody');
+ body.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{sheet.mode=b.dataset.mode;renderExerciseSheet()});
+ body.querySelectorAll('[data-variant]').forEach(b=>b.onclick=()=>{sheet.variant=b.dataset.variant;renderExerciseSheet()});
+ body.querySelector('[data-sheet-add]').onclick=()=>addLibraryExercise(x.name);
+ body.querySelector('[data-sheet-fav]').onclick=()=>{toggleLibraryFavorite(x.name);renderExerciseSheet()};
+ const vid=$('sheetVideo');if(vid)vid.addEventListener('error',()=>{if(sheet.mode!=='video')return;sheet.mode=media.frames.length?'anim':media.line.length?'line':'none';renderExerciseSheet();showToast('The video could not load. Showing the animation instead.')});
+ body.querySelectorAll('.ex-anim img').forEach(im=>im.addEventListener('error',()=>{const box=im.closest('.ex-anim');if(box&&!box.querySelector('.ex-img-error')){box.classList.remove('is-looping');box.insertAdjacentHTML('beforeend','<p class="ex-img-error">Picture unavailable offline. It loads once you are online.</p>')}}));
+ $('saveExerciseRating').onclick=()=>{const v=Number($('exerciseRating').value);if(!v)return showToast('Choose a rating first.');state.exerciseRatings=state.exerciseRatings||{};state.exerciseRatings[x.name]=v;save();renderExerciseSheet();showToast('Rating saved.')};
+ $('saveTutorialUrl').onclick=()=>{const raw=$('tutorialUrl').value.trim();if(!raw)return showToast('Paste a YouTube link first.');if(!youtubeVideoId(raw))return showToast('Enter a valid YouTube link.');state.exerciseTutorials=state.exerciseTutorials||{};state.exerciseTutorials[x.name]=raw;if(!save())return;sheet.mode='yt';renderExerciseSheet();showToast('Video saved for '+x.name+'.')};
+ $('removeTutorialUrl')?.addEventListener('click',()=>{delete state.exerciseTutorials[x.name];save();sheet.mode=null;renderExerciseSheet();showToast('Saved video removed.')});
 }
 function completedWorkingSets(since=0){
  const out=[];
@@ -548,7 +625,7 @@ function exportMonthlyReport(){
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('todayStart').onclick=startWorkout;$('startWorkout').onclick=startWorkout;$('finishWorkout').onclick=finishWorkout;$('pauseWorkout').onclick=pauseWorkout;$('resumeWorkout').onclick=resumeWorkout;$('discardWorkout').onclick=discardWorkout;$('addExercise').onclick=addExercise;$('addDay').onclick=addDay;$('renameDay').onclick=editDay;$('deleteDay').onclick=deleteDay;
- $('librarySearch').oninput=renderLibrary;$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('equipmentFilter').onchange=renderLibrary;$('librarySort').onchange=renderLibrary;$('difficultyFilter').onchange=renderLibrary;$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');renderLibrary()};$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
+ $('librarySearch').oninput=()=>{libShown=36;renderLibrary()};$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('librarySort').onchange=()=>{libShown=36;renderLibrary()};$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');libShown=36;renderLibrary()};$('planOnly').onclick=()=>{libPlan=!libPlan;libShown=36;renderLibrary()};$('libraryList').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
  $('timerClose').onclick=()=>{$('timerOverlay').classList.add('hidden');clearInterval(timer)};$('timerPlus').onclick=()=>{remaining+=15;tick()};$('timerMinus').onclick=()=>{remaining=Math.max(0,remaining-15);tick()};
 }
 function migrate(){
