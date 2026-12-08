@@ -609,6 +609,26 @@ input,textarea{accent-color:var(--accent)}
 .lib-sub{padding:0 12px;font-size:12.5px;line-height:1.35;color:var(--muted)}
 .lib-sub em{font-style:normal;color:var(--accent-ink)}
 .lib-more{display:flex;justify-content:center;padding:22px 0 6px}
+.lib-note{margin:-8px 0 14px;padding:11px 14px;border-radius:var(--r-md);background:var(--s1);border:1px solid var(--accent-line);color:var(--muted);font-size:13px;line-height:1.45}
+.ex-related{display:flex;gap:10px;overflow-x:auto;margin:0 -2px;padding:2px 2px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+.ex-related::-webkit-scrollbar{display:none}
+.ex-rel{flex:0 0 112px;display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;color:var(--text);text-align:left;scroll-snap-align:start}
+.ex-rel-img{display:block;width:112px;aspect-ratio:1;border-radius:var(--r-md);overflow:hidden;background:#dbeaf5}
+.ex-rel-img img{width:100%;height:100%;object-fit:cover;display:block}
+.ex-rel-name{font:500 13px/1.3 var(--sans);overflow-wrap:anywhere}
+.ex-block .text-btn{margin-top:6px}
+.ex-video.is-wide{aspect-ratio:16/9;max-width:720px}
+.ex-caption-row{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.ex-caption-row .ex-caption{margin:0}
+.ex-model{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--s2)}
+.ex-model button{height:28px;padding:0 11px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:500 12px var(--sans)}
+.ex-model button.active{background:var(--text);color:var(--ink)}
+.ex-lead{margin-top:22px;font-size:16px;line-height:1.55;color:var(--text)}
+.ex-text{font-size:15px;line-height:1.55;color:var(--muted)}
+.ex-cues.is-warn li::marker{color:var(--bad)}
+.ex-rel-img{position:relative}
+.ex-rel-img .lib-badge{width:24px;height:24px;left:6px;bottom:6px}
+#moreExercises.active .i{transform:rotate(45deg)}
 /* exercise sheet */
 .ex-stage{position:relative}
 .ex-anim{position:relative;width:100%;max-width:440px;aspect-ratio:1;margin:0 auto;border-radius:var(--r-lg);overflow:hidden;background:#dbeaf5}
@@ -866,13 +886,14 @@ input,textarea{accent-color:var(--accent)}
 
 <section id="libraryPage" class="page hidden">
  <div class="page-head"><div><h1>Library</h1><p class="tiny" id="libraryCount"></p></div><button class="btn sm" id="createCustomExercise"><svg class="i"><use href="#i-plus"/></svg>Custom</button></div>
+ <p class="lib-note hidden" id="libraryNote" role="status"></p>
  <div class="lib-sticky">
   <div class="v7-search-wrap"><svg class="i"><use href="#i-search"/></svg><input id="librarySearch" class="searchbox" type="search" autocomplete="off" aria-label="Search exercises" placeholder="Search exercises or muscles"><button type="button" id="clearLibrarySearch" class="v7-clear-search hidden" aria-label="Clear search"><svg class="i"><use href="#i-close"/></svg></button></div>
   <div class="filter-row" id="muscleFilters" aria-label="Muscle group"></div>
  </div>
  <div class="lib-filters">
   <div class="filter-row" id="equipmentChips" aria-label="Equipment"></div>
-  <div class="lib-toggles"><button class="filter-chip sm" id="favoritesOnly" aria-pressed="false"><svg class="i"><use href="#i-star"/></svg>Favorites</button><button class="filter-chip sm" id="planOnly" aria-pressed="false"><svg class="i"><use href="#i-train"/></svg>In my plan</button><select id="librarySort" aria-label="Sort exercises"><option value="alpha">A–Z</option><option value="fit">Best fit first</option></select><button type="button" id="clearLibraryFilters" class="v7-text-action hidden">Clear filters</button></div>
+  <div class="lib-toggles"><button class="filter-chip sm" id="favoritesOnly" aria-pressed="false"><svg class="i"><use href="#i-star"/></svg>Favorites</button><button class="filter-chip sm" id="planOnly" aria-pressed="false"><svg class="i"><use href="#i-train"/></svg>In my plan</button><button class="filter-chip sm" id="moreExercises" aria-pressed="false"><svg class="i"><use href="#i-plus"/></svg>More exercises</button><select id="librarySort" aria-label="Sort exercises"><option value="alpha">A–Z</option><option value="fit">Best fit first</option></select><button type="button" id="clearLibraryFilters" class="v7-text-action hidden">Clear filters</button></div>
  </div>
  <div class="lib-list" id="libraryList" aria-live="polite"></div>
 </section>
@@ -944,7 +965,7 @@ input,textarea{accent-color:var(--accent)}
  <div class="card settings-list">
   <div class="setting-row"><div><b>Exercise data and illustrations</b><small>Exercise data by RepDB (repdb.co).</small></div><a class="btn sm" href="https://repdb.co" target="_blank" rel="noopener">RepDB<svg class="i"><use href="#i-external"/></svg></a></div>
   <div class="setting-row"><div><b>Line drawings and steps</b><small>Everkinetic, licensed CC BY-SA 4.0.</small></div><a class="btn sm" href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic<svg class="i"><use href="#i-external"/></svg></a></div>
-  <div class="setting-row"><div><b>Demo videos</b><small>free-exercise-db-with-videos index (MIT).</small></div><a class="btn sm" href="https://github.com/harshvishu/free-exercise-db-with-videos" target="_blank" rel="noopener">Source<svg class="i"><use href="#i-external"/></svg></a></div>
+  <div class="setting-row"><div><b>Exercise videos and coaching notes</b><small>free-exercise-db-with-videos (MIT).</small></div><a class="btn sm" href="https://github.com/harshvishu/free-exercise-db-with-videos" target="_blank" rel="noopener">Source<svg class="i"><use href="#i-external"/></svg></a></div>
  </div>
  <p class="settings-foot">Your data is saved on this device only. Download a backup before changing phones or clearing browser data.</p>
  <p class="settings-foot v6-credits">Exercise data by <a href="https://repdb.co/" target="_blank" rel="noopener">RepDB (repdb.co)</a>. Pictures and videos load from their sources the first time you open them, then stay available offline on this device.</p>
@@ -970,7 +991,7 @@ input,textarea{accent-color:var(--accent)}
 <div id="exerciseModal" class="exercise-modal hidden" role="dialog" aria-modal="true" aria-labelledby="exerciseModalTitle"><div class="exercise-dialog"><div class="exercise-dialog-head"><div><h2 id="exerciseModalTitle">Exercise</h2><p id="exerciseModalSubtitle" class="tiny muted"></p></div><button class="icon-btn" id="closeExerciseModal" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><div id="exerciseModalBody"></div></div></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="gym-exercises.js"></script>
-<script src="exercise-videos.js"></script>
+<script src="exercise-library.js"></script>
 <script src="exercise-media.js"></script>
 <script src="app.js"></script>
 </body></html>

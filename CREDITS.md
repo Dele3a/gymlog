@@ -2,16 +2,40 @@
 
 GYMLOG uses openly licensed and free exercise material. Thank you to these projects.
 
-## Exercise illustrations and data — RepDB
+## Exercise illustrations and the optional "More exercises" catalogue — RepDB
 Exercise data by [RepDB](https://repdb.co) (repdb.co).
-The colour start/end illustrations in the Library come from the RepDB free tier and are loaded from RepDB's own repository ([RepDB/exercise-dataset](https://github.com/RepDB/exercise-dataset)) at runtime. They are not copied into this repository. Free-tier terms: in-app use with this attribution, no redistribution as a dataset.
+The colour start/end illustrations, and the extra exercises shown when "More exercises" is switched on, come from the RepDB free tier and are loaded from RepDB's own repository ([RepDB/exercise-dataset](https://github.com/RepDB/exercise-dataset)) at runtime. They are not copied into this repository; the catalogue is downloaded from RepDB once and kept on the device. Free-tier terms: in-app use with this attribution, no redistribution as a dataset.
 
 ## Line drawings and step-by-step text — Everkinetic
 Line drawings and exercise steps by [Everkinetic](https://github.com/everkinetic/data), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 Drawings are shown unmodified (only sized and placed on a background by the app's CSS). Step text is reproduced verbatim inside `exercise-media.js`, which is shared under the same CC BY-SA 4.0 licence.
 
-## Demo videos — free-exercise-db-with-videos
-Video index from [harshvishu/free-exercise-db-with-videos](https://github.com/harshvishu/free-exercise-db-with-videos) (metadata MIT). The project's README describes its hosted videos as a demo for testing and evaluation and recommends self-hosting for production. If the videos stop loading, the app falls back to the animated illustrations, and you can re-host the files and change the URLs in `exercise-videos.js`.
+## Exercise library, demo videos and coaching notes — free-exercise-db-with-videos
+The 311 core exercises, their demo videos (male and female models), thumbnails, descriptions, steps, form cues, common mistakes and breathing notes come from [harshvishu/free-exercise-db-with-videos](https://github.com/harshvishu/free-exercise-db-with-videos). The data in `exercise-library.js` is used under the MIT License below; names were tidied to a "Movement (Equipment)" format. Videos and thumbnails stream from the project's public media host. Its README describes the hosted demo as being for testing and evaluation and recommends self-hosting for production; if the videos ever stop loading, the app falls back to the illustrations, and the files can be re-hosted with the project's download script.
+
+```
+MIT License
+
+Copyright (c) 2026 Arham Wani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Fonts
 Anton and Fira Sans, SIL Open Font License 1.1. See `FONTS-LICENSE.txt`.
