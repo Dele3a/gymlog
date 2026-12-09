@@ -6,6 +6,7 @@
 - `sw.js`: offline caching
 - `icon.svg`, `icon-192.png`, `icon-512.png`: app icon
 - `exercise-library.js`: the 311-exercise library, each with a demo video, description, steps, form cues, common mistakes and breathing notes
+- About 590 more illustrated exercises from RepDB (description, steps, tips, start and end pictures) download the first time the app is online and stay on the phone. The Library shows about 900 exercises in total; tap **With video** to see only the 311 with demo videos.
 - `exercise-media.js`: illustrations and line drawings linked to library and plan exercises (see `CREDITS.md`)
 - `font-*.woff`: bundled Anton and Fira Sans fonts so the app looks right offline (licence in `FONTS-LICENSE.txt`)
 

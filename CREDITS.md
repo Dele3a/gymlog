@@ -2,9 +2,9 @@
 
 GYMLOG uses openly licensed and free exercise material. Thank you to these projects.
 
-## Exercise illustrations and the optional "More exercises" catalogue — RepDB
+## Illustrated exercises and colour illustrations — RepDB
 Exercise data by [RepDB](https://repdb.co) (repdb.co).
-The colour start/end illustrations, and the extra exercises shown when "More exercises" is switched on, come from the RepDB free tier and are loaded from RepDB's own repository ([RepDB/exercise-dataset](https://github.com/RepDB/exercise-dataset)) at runtime. They are not copied into this repository; the catalogue is downloaded from RepDB once and kept on the device. Free-tier terms: in-app use with this attribution, no redistribution as a dataset.
+About 590 of the library's exercises (with their descriptions, steps, tips and start/end illustrations) and the colour illustrations shown on many video exercises come from the RepDB free tier. They are loaded from RepDB's own repository ([RepDB/exercise-dataset](https://github.com/RepDB/exercise-dataset)) at runtime. They are not copied into this repository; the catalogue is downloaded from RepDB the first time the app is online and kept on the device. The app shows RepDB names in its own "Movement (Equipment)" style, and RepDB exercises that are the same movement as a video exercise are listed once, under the video version. Free-tier terms: in-app use with this attribution, no redistribution as a dataset.
 
 ## Line drawings and step-by-step text — Everkinetic
 Line drawings and exercise steps by [Everkinetic](https://github.com/everkinetic/data), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
