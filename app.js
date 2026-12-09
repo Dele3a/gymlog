@@ -247,25 +247,20 @@ function renderWorkout(){
  $('workoutContent').innerHTML=d.rest?'<div class="recovery-card"><div class="recovery-icon">'+ic('moon')+'</div><h2>Recovery day</h2><p>Use today for light movement, mobility and rest. Your next session will be better for it.</p><label class="checkline"><input id="recoveryDone" type="checkbox"> Recovery walk or cardio done</label><textarea id="recoveryNote" placeholder="Recovery notes..." rows="3">'+escapeHtml(state.entries['recovery_'+d.id]||'')+'</textarea></div>':items.map((x,e)=>exerciseCard(x,e)).join('');
  if(d.rest){$('recoveryDone').checked=!!state.entries['recoveryDone_'+d.id];$('recoveryDone').onchange=()=>{state.entries['recoveryDone_'+d.id]=$('recoveryDone').checked;save()};$('recoveryNote').onchange=()=>{state.entries['recovery_'+d.id]=$('recoveryNote').value;save()}}
  $('workoutContent').querySelectorAll('[data-set]').forEach(el=>el.onchange=()=>{const e=+el.dataset.exercise,si=+el.dataset.set,prop=el.dataset.prop;let value=prop==='done'?el.checked:el.value;if((prop==='rir'&&value!==''&&(Number(value)<0||Number(value)>10))||(prop==='rpe'&&value!==''&&(Number(value)<1||Number(value)>10))){showToast('RIR and RPE must be between 0 and 10.');el.value='';value=''}if(prop==='type'&&value==='custom'){const custom=prompt('Name this custom set type','Cluster');if(custom===null){el.value='working';value='working'}else updateSet(day,e,si,{customType:custom.trim()||'Custom',type:'custom'})}updateSet(day,e,si,{[prop]:value});renderToday();renderWorkoutProgress()});
- $('workoutContent').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editExercise(+b.dataset.edit));$('workoutContent').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removeExercise(+b.dataset.remove));$('workoutContent').querySelectorAll('[data-timer]').forEach(b=>b.onclick=()=>startTimer(+b.dataset.timer));$('workoutContent').querySelectorAll('[data-tutorial]').forEach(b=>b.onclick=()=>openExerciseTutorial(b.dataset.tutorial));$('workoutContent').querySelectorAll('[data-next-superset]').forEach(b=>b.onclick=()=>{const i=+b.dataset.nextSuperset,group=days[day].items[i].superset,partner=days[day].items.findIndex((x,j)=>j!==i&&x.superset===group);if(partner<0)return showToast('Add another exercise to this superset group.');const card=$('exercise-'+partner);card.scrollIntoView({behavior:'smooth',block:'center'});card.style.borderColor='var(--accent)';setTimeout(()=>card.style.borderColor='',1200)});
+ $('workoutContent').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editExercise(+b.dataset.edit));$('workoutContent').querySelectorAll('[data-swap-open]').forEach(b=>b.onclick=()=>openPlanEditor(+b.dataset.swapOpen,'swap'));$('workoutContent').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removeExercise(+b.dataset.remove));$('workoutContent').querySelectorAll('[data-timer]').forEach(b=>b.onclick=()=>startTimer(+b.dataset.timer));$('workoutContent').querySelectorAll('[data-tutorial]').forEach(b=>b.onclick=()=>openExerciseTutorial(b.dataset.tutorial));$('workoutContent').querySelectorAll('[data-next-superset]').forEach(b=>b.onclick=()=>{const i=+b.dataset.nextSuperset,group=days[day].items[i].superset,partner=days[day].items.findIndex((x,j)=>j!==i&&x.superset===group);if(partner<0)return showToast('Add another exercise to this superset group.');const card=$('exercise-'+partner);card.scrollIntoView({behavior:'smooth',block:'center'});card.style.borderColor='var(--accent)';setTimeout(()=>card.style.borderColor='',1200)});
  $('dayDone').textContent=(items.reduce((a,x,e)=>a+Array.from({length:x.sets},(_,i)=>getSet(day,e,i).done?1:0).reduce((p,v)=>p+v,0),0))+'/'+items.reduce((a,x)=>a+x.sets,0)+' sets done';
 }
 function exerciseCard(x,e){
  const advice=progressionAdvice(x),hint=advice.title+': '+advice.message,prior=latestFor(x.name).slice(-x.sets),previous=prior.length?prior.map(z=>(z.weight||'—')+' '+unit()+' × '+(z.reps||'—')).join(' · '):'Nothing logged yet for this exercise',group=x.superset?'<div class="superset-strip"><span>'+ic('swap')+'Superset '+escapeHtml(x.superset)+', alternate sets</span><button class="text-btn" data-next-superset="'+e+'">Partner'+ic('chevron')+'</button></div>':'';
  const rows=Array.from({length:x.sets},(_,si)=>{const v=getSet(day,e,si),type=v.type||'working';return '<div class="set-row '+(v.done?'is-complete':'')+'"><b>'+(si+1)+'</b><input aria-label="Load" type="number" min="0" step=".5" inputmode="decimal" placeholder="—" value="'+escapeHtml(v.w)+'" data-set="'+si+'" data-exercise="'+e+'" data-prop="w"><input aria-label="Reps" type="number" min="0" step="1" inputmode="numeric" placeholder="—" value="'+escapeHtml(v.r)+'" data-set="'+si+'" data-exercise="'+e+'" data-prop="r"><input aria-label="RIR" type="number" min="0" max="10" step=".5" inputmode="decimal" placeholder="RIR" value="'+escapeHtml(v.rir)+'" data-set="'+si+'" data-exercise="'+e+'" data-prop="rir"><input aria-label="RPE" type="number" min="1" max="10" step=".5" inputmode="decimal" placeholder="RPE" value="'+escapeHtml(v.rpe)+'" data-set="'+si+'" data-exercise="'+e+'" data-prop="rpe"><select aria-label="Set type" data-set="'+si+'" data-exercise="'+e+'" data-prop="type">'+SET_TYPES.map(t=>'<option value="'+t[0]+'" '+(type===t[0]?'selected':'')+'>'+(t[0]==='custom'&&v.customType?escapeHtml(v.customType):t[1])+'</option>').join('')+'</select><label class="done-toggle"><input type="checkbox" '+(v.done?'checked':'')+' data-set="'+si+'" data-exercise="'+e+'" data-prop="done"><span></span></label></div>'}).join('');
- return '<article class="lift-card" id="exercise-'+e+'"><div class="lift-head"><div><div class="muscle-tag">'+escapeHtml(x.muscle)+' · '+escapeHtml(x.equipment)+(x.superset?' · Superset '+escapeHtml(x.superset):'')+'</div><h3>'+escapeHtml(x.name)+'</h3><div class="lift-sub">'+x.sets+' sets · '+x.min+'–'+x.max+' '+escapeHtml(x.unit)+' · '+x.rest+'s rest</div></div><button class="icon-btn" data-edit="'+e+'" aria-label="Edit exercise">'+ic('more')+'</button></div>'+group+'<div class="set-head" aria-hidden="true"><span>Set</span><span>'+unit()+'</span><span>'+(x.unit==='sec'?'Seconds':'Reps')+'</span><span>RIR</span><span>RPE</span><span>Set type</span><span>'+ic('check')+'</span></div>'+rows+'<div class="coach-note progression-note progression-'+advice.status+'"><span>Last time</span><p>'+escapeHtml(previous)+'</p><span>Next step</span><b>'+escapeHtml(advice.title)+'</b><p>'+escapeHtml(advice.message)+'</p></div><div class="lift-actions"><button class="text-btn" data-tutorial="'+escapeHtml(x.name)+'">'+ic('play',1)+'Tutorial</button><button class="text-btn" data-timer="'+x.rest+'">'+ic('timer')+'Rest '+formatTime(x.rest)+'</button><button class="text-btn" data-remove="'+e+'">'+ic('trash')+'Remove</button></div></article>';
+ return '<article class="lift-card" id="exercise-'+e+'"><div class="lift-head"><div><div class="muscle-tag">'+escapeHtml(x.muscle)+' · '+escapeHtml(x.equipment)+(x.superset?' · Superset '+escapeHtml(x.superset):'')+'</div><h3>'+escapeHtml(x.name)+'</h3><div class="lift-sub">'+x.sets+' sets · '+x.min+'–'+x.max+' '+escapeHtml(x.unit)+' · '+x.rest+'s rest</div></div><button class="icon-btn" data-edit="'+e+'" aria-label="Edit exercise">'+ic('more')+'</button></div>'+group+'<div class="set-head" aria-hidden="true"><span>Set</span><span>'+unit()+'</span><span>'+(x.unit==='sec'?'Seconds':'Reps')+'</span><span>RIR</span><span>RPE</span><span>Set type</span><span>'+ic('check')+'</span></div>'+rows+'<div class="coach-note progression-note progression-'+advice.status+'"><span>Last time</span><p>'+escapeHtml(previous)+'</p><span>Next step</span><b>'+escapeHtml(advice.title)+'</b><p>'+escapeHtml(advice.message)+'</p></div><div class="lift-actions"><button class="text-btn" data-tutorial="'+escapeHtml(x.name)+'">'+ic('play',1)+'Tutorial</button><button class="text-btn" data-timer="'+x.rest+'">'+ic('timer')+'Rest '+formatTime(x.rest)+'</button><button class="text-btn" data-swap-open="'+e+'">'+ic('swap')+'Swap</button><button class="text-btn" data-remove="'+e+'">'+ic('trash')+'Remove</button></div></article>';
 }
 function renderWorkoutProgress(){const d=days[day],n=d.items.reduce((a,x)=>a+x.sets,0),done=d.items.reduce((a,x,e)=>a+Array.from({length:x.sets},(_,i)=>getSet(day,e,i).done?1:0).reduce((p,v)=>p+v,0),0);$('dayDone').textContent=done+'/'+n+' sets done';}
 function addExercise(){
- const name=prompt('Exercise name');if(!name||!name.trim())return;
- const muscle=prompt('Muscle group (Chest, Back, Shoulders, Biceps, Triceps, Quadriceps, Hamstrings, Glutes, Calves, Core, Forearms)','Chest')||'Other';
- const equipment=prompt('Equipment (Barbell, Dumbbell, Cable, Machine, Bodyweight)','Dumbbell')||'Other';
- const sets=+prompt('Number of sets','3'),min=+prompt('Minimum reps','8'),max=+prompt('Maximum reps','12');
- if(!Number.isInteger(sets)||sets<1||sets>20||min<1||max<min)return showToast('Check the set and rep values.');
- const unitType=prompt('Unit: reps or sec','reps')||'reps';
- days[day].items.push({id:uid(),name:name.trim(),muscle,equipment,sets,min,max,unit:unitType==='sec'?'sec':'reps',initial:[],rest:90,superset:''});save();render();showToast('Exercise added to your session.');
+ if(days[day].rest)return showToast('Choose a training day before adding an exercise.');
+ planAddIntent=true;setTab('library');showToast('Tap an exercise, then “Add to '+dayTitle()+'”. For your own, tap Custom.');
 }
-function editExercise(i){const x=days[day].items[i],name=prompt('Exercise name',x.name);if(name===null)return;const sets=+prompt('Sets',x.sets),min=+prompt('Minimum reps',x.min),max=+prompt('Maximum reps',x.max);if(!name.trim()||!Number.isInteger(sets)||sets<1||sets>20||min<1||max<min)return showToast('Invalid exercise settings.');x.name=name.trim();x.sets=sets;x.min=min;x.max=max;x.muscle=prompt('Muscle group',x.muscle)||x.muscle;x.equipment=prompt('Equipment',x.equipment)||x.equipment;x.superset=prompt('Superset label (optional)',x.superset)||'';x.rest=+prompt('Rest seconds',x.rest)||90;save();render()}
+function editExercise(i){openPlanEditor(i,'settings')}
 function removeExercise(i){if(!confirm('Remove '+days[day].items[i].name+' from this routine?'))return;days[day].items.splice(i,1);save();render()}
 function addDay(){const name=prompt('New training day name','NEW WORKOUT');if(!name||!name.trim())return;days.splice(day+1,0,{id:uid(),name:name.trim(),rest:false,items:[]});day++;save();render()}
 function editDay(){const name=prompt('Rename training day',days[day].name);if(name===null)return;days[day].name=name.trim()||days[day].name;save();render()}
@@ -381,17 +376,10 @@ function addLibraryExercise(name){
  const x=libraryItems().find(z=>z.name===name);if(!x)return;
  if(days[day].rest){showToast('Choose a training day before adding an exercise.');return}
  const ex={id:uid(),name:x.name,sets:x.sets||3,min:x.min||8,max:x.max||12,initial:[],muscle:x.muscle,equipment:x.equipment,unit:x.unit||'reps',rest:x.rest||90,superset:''};
- days[day].items.push(ex);save();render();showToast(x.name+' added to '+days[day].name+'.');
+ days[day].items.push(ex);planAddIntent=false;save();render();showToast(x.name+' added to '+dayTitle()+'.');
  $('exerciseModal').classList.add('hidden');setTab('workout');
 }
-function createCustomExercise(){
- const name=prompt('Custom exercise name');if(!name||!name.trim())return;
- if(libraryItems().some(x=>x.name.toLowerCase()===name.trim().toLowerCase()))return showToast('That exercise is already in your library.');
- const muscle=prompt('Primary muscle group','Chest')||'Other',equipment=prompt('Equipment','Dumbbell')||'Other';
- const sets=Number(prompt('Default sets','3')),min=Number(prompt('Minimum reps','8')),max=Number(prompt('Maximum reps','12'));
- if(!Number.isInteger(sets)||sets<1||sets>20||!Number.isInteger(min)||min<1||!Number.isInteger(max)||max<min)return showToast('Check your set and rep values.');
- state.customExercises=state.customExercises||[];state.customExercises.push({id:uid(),name:name.trim(),muscle,equipment,sets,min,max,unit:'reps',rest:90,initial:[]});save();renderLibrary();showToast('Custom exercise saved to your library.');
-}
+function createCustomExercise(){openCustomCreator()}
 // ---------- V19 Library: 311 exercises with demo videos + coaching text, optional RepDB extras, one exercise sheet ----------
 const MEDIA=window.GYMLOG_MEDIA||{g:{},i:{},x:{},s:{},rpBase:'',ekBase:''};
 const VIDEO_HOST='https://pub-585d42eb1aa64a67aedf483ec328d3fe.r2.dev/';
@@ -572,6 +560,120 @@ function renderExerciseSheet(){
  $('saveTutorialUrl').onclick=()=>{const raw=$('tutorialUrl').value.trim();if(!raw)return showToast('Paste a YouTube link first.');if(!youtubeVideoId(raw))return showToast('Enter a valid YouTube link.');state.exerciseTutorials=state.exerciseTutorials||{};state.exerciseTutorials[x.name]=raw;if(!save())return;sheet.mode='yt';renderExerciseSheet();showToast('Video saved for '+x.name+'.')};
  $('removeTutorialUrl')?.addEventListener('click',()=>{delete state.exerciseTutorials[x.name];save();sheet.mode=null;renderExerciseSheet();showToast('Saved video removed.')});
 }
+
+// ---------- V21 Exercise settings, swap and custom exercises: one sheet instead of pop-up questions ----------
+let planEdit=null,planAddIntent=false;
+const REST_CHOICES=[30,45,60,90,120,150,180,240],SUPERSETS=['','A','B','C','D'];
+const EQUIP_CHOICES=['Barbell','Dumbbell','Cable','Machine','Smith machine','EZ bar','Kettlebell','Band','Bodyweight','Other'];
+function dayTitle(){return days[day].name.toLowerCase().replace(/\b\w/g,ch=>ch.toUpperCase())}
+function planEntryPrefix(x){return days[day].id+'_'+x.id+'_'}
+function loggedSetCount(i){const x=days[day].items[i];if(!x)return 0;let n=0;for(let s=0;s<x.sets;s++){const v=state.entries[planEntryPrefix(x)+s];if(v&&v.done)n++}return n}
+function planSnapshot(x){const {id,prev,...rest}=x;return JSON.parse(JSON.stringify(rest))}
+function showPlanModal(){$('planModal').classList.remove('hidden');$('planModal').querySelector('.exercise-dialog').scrollTop=0}
+function closePlanEditor(){$('planModal').classList.add('hidden');planEdit=null}
+function openPlanEditor(i,tab){
+ const x=days[day]&&days[day].items[i];if(!x)return;
+ planEdit={mode:'edit',i,tab:tab||'settings',equip:'All',all:false,confirmRemove:false,draft:{name:x.name,muscle:x.muscle||'Other',equipment:x.equipment||'Other',sets:x.sets,min:x.min,max:x.max,unit:x.unit==='sec'?'sec':'reps',rest:x.rest||90,superset:x.superset||''}};
+ renderPlanEditor();showPlanModal();
+}
+function openCustomCreator(){
+ planEdit={mode:'custom',tab:'settings',draft:{name:'',muscle:filter!=='All'&&MUSCLE_ORDER.includes(filter)?filter:'Chest',equipment:'Dumbbell',sets:3,min:8,max:12,unit:'reps',rest:90,superset:'',addToDay:planAddIntent&&!days[day].rest}};
+ renderPlanEditor();showPlanModal();setTimeout(()=>{const n=$('peName');if(n)n.focus()},60);
+}
+function planFormHtml(dr){
+ const edit=planEdit.mode==='edit',timed=dr.unit==='sec';
+ const opts=(list,cur)=>(list.includes(cur)?list:[cur,...list]).map(v=>'<option'+(v===cur?' selected':'')+'>'+escapeHtml(v)+'</option>').join('');
+ const rests=REST_CHOICES.includes(+dr.rest)?REST_CHOICES:[...REST_CHOICES,+dr.rest].sort((a,b)=>a-b);
+ return '<div class="pe-form">'+
+  '<label class="pe-field"><span class="pe-label">Name</span><input id="peName" type="text" data-pe="name" value="'+escapeHtml(dr.name)+'" autocomplete="off" placeholder="e.g. Paused Box Squat">'+(edit?'<small class="pe-help">Your logged history stays under the name you used when you logged it.</small>':'')+'</label>'+
+  '<div class="pe-two"><label class="pe-field"><span class="pe-label">Muscle</span><select data-pe="muscle">'+opts(MUSCLE_ORDER,dr.muscle)+'</select></label><label class="pe-field"><span class="pe-label">Equipment</span><select data-pe="equipment">'+opts(EQUIP_CHOICES,dr.equipment)+'</select></label></div>'+
+  '<div class="pe-two"><div class="pe-field"><span class="pe-label" id="peSetsLabel">Sets</span><div class="stepper" role="group" aria-labelledby="peSetsLabel"><button type="button" class="icon-btn" data-step="-1" aria-label="One set fewer"><span aria-hidden="true">−</span></button><output id="peSets" aria-live="polite">'+dr.sets+'</output><button type="button" class="icon-btn" data-step="1" aria-label="One set more">'+ic('plus')+'</button></div></div>'+
+  '<div class="pe-field"><span class="pe-label">Target</span><div class="seg" role="group" aria-label="Count reps or seconds"><button type="button" data-unit="reps" class="'+(timed?'':'active')+'" aria-pressed="'+!timed+'">Reps</button><button type="button" data-unit="sec" class="'+(timed?'active':'')+'" aria-pressed="'+timed+'">Seconds</button></div></div></div>'+
+  '<div class="pe-field"><span class="pe-label">'+(timed?'Seconds per set':'Reps per set')+'</span><div class="pe-range"><input type="number" inputmode="numeric" min="1" step="1" data-pe="min" value="'+escapeHtml(dr.min)+'" aria-label="From"><span>to</span><input type="number" inputmode="numeric" min="1" step="1" data-pe="max" value="'+escapeHtml(dr.max)+'" aria-label="To"></div></div>'+
+  '<div class="pe-field"><span class="pe-label">Rest between sets</span><div class="pe-chips">'+rests.map(r=>'<button type="button" class="filter-chip sm'+(+dr.rest===r?' active':'')+'" data-rest="'+r+'" aria-pressed="'+(+dr.rest===r)+'">'+formatTime(r)+'</button>').join('')+'</div></div>'+
+  (edit?'<div class="pe-field"><span class="pe-label">Superset</span><div class="pe-chips">'+SUPERSETS.map(s=>'<button type="button" class="filter-chip sm'+(dr.superset===s?' active':'')+'" data-superset="'+s+'" aria-pressed="'+(dr.superset===s)+'">'+(s||'None')+'</button>').join('')+'</div><small class="pe-help">Exercises with the same letter alternate sets.</small></div>'
+   :(days[day].rest?'':'<label class="pe-check"><input type="checkbox" data-pe="addToDay"'+(dr.addToDay?' checked':'')+'>Also add to '+escapeHtml(dayTitle())+'</label>'))+
+  '<p class="pe-error" id="peError" role="alert"></p>'+
+  '<div class="pe-actions"><button type="button" class="btn primary" data-pe-save>'+(edit?'Save changes':'Save to library')+'</button>'+
+  (edit?'<button type="button" class="btn danger" data-pe-remove>'+ic('trash')+(planEdit.confirmRemove?(loggedSetCount(planEdit.i)?'Remove, logged sets too':'Tap again to remove'):'Remove')+'</button>':'')+'</div></div>';
+}
+function swapCandidates(x){
+ const groups=libraryGroups(),g0=findGroup(x.name),m=g0?g0.muscle:(x.muscle||'Other'),base=new Set(baseWords(g0?g0.name:x.name));
+ const inPlan=new Set(days[day].items.map(z=>normalizeExerciseName(z.name)));
+ return groups.filter(g=>g!==g0&&g.muscle===m&&!inPlan.has(normalizeExerciseName(g.name))).map(g=>{const same=baseWords(g.name).filter(t=>base.has(t)).length;return {g,same,score:same*10+(g.video?4:0)+(g.core?1:0)}}).sort((a,b)=>b.score-a.score||a.g.name.localeCompare(b.g.name));
+}
+function swapHtml(x){
+ const all=swapCandidates(x),kept=loggedSetCount(planEdit.i);
+ const classes=['All',...EQUIP_CLASSES.slice(1).filter(e=>all.some(c=>c.g.equipment.has(e)))];if(!classes.includes(planEdit.equip))planEdit.equip='All';
+ const list=all.filter(c=>planEdit.equip==='All'||c.g.equipment.has(planEdit.equip)),shown=planEdit.all?list:list.slice(0,12);
+ const row=c=>{const g=c.g,img=tileImage(g),fb=tileFallback(g),eq=g.core?g.core.q:g.asset?repdbEquipment(g.asset):(g.variants[0].equipment||'');
+  return '<button type="button" class="swap-row" data-swap="'+escapeHtml(g.name)+'"><span class="swap-img"><b class="lib-mono" aria-hidden="true">'+escapeHtml(g.muscle.slice(0,2).toUpperCase())+'</b>'+(img?'<img src="'+escapeHtml(img)+'"'+(fb?' data-fallback="'+escapeHtml(fb)+'"':'')+' alt="" loading="lazy">':'')+'</span><span><span class="swap-name">'+escapeHtml(g.name)+'</span><span class="swap-sub">'+escapeHtml(eq)+(g.video?' · Video':'')+(c.same?' · Same movement':'')+'</span></span>'+ic('chevron')+'</button>'};
+ return (x.prev?'<button type="button" class="btn sm swap-back" data-swap="'+escapeHtml(x.prev.name)+'">'+ic('swap')+'Back to '+escapeHtml(x.prev.name)+'</button>':'')+
+  '<p class="swap-intro">Other '+escapeHtml((findGroup(x.name)||{muscle:x.muscle}).muscle.toLowerCase())+' exercises, closest first. Pick the equipment that is free, then tap to swap. Sets, reps and rest stay the same.</p>'+
+  (kept?'<p class="swap-note">You have ticked '+kept+' set'+(kept>1?'s':'')+' of '+escapeHtml(x.name)+'. Swapping keeps '+(kept>1?'them':'it')+' and adds the new exercise below.</p>':'')+
+  '<div class="pe-chips swap-equip">'+classes.map(e=>'<button type="button" class="filter-chip sm'+(planEdit.equip===e?' active':'')+'" data-swap-equip="'+e+'" aria-pressed="'+(planEdit.equip===e)+'">'+(e==='All'?'Any equipment':e)+'</button>').join('')+'</div>'+
+  (list.length?'<div class="swap-list">'+shown.map(row).join('')+'</div>'+(list.length>shown.length?'<button type="button" class="text-btn" data-swap-all>Show all '+list.length+'</button>':'')
+   :'<p class="swap-intro">No other exercises for this muscle with that equipment. Try another chip.</p>');
+}
+function renderPlanEditor(){
+ if(!planEdit)return;const edit=planEdit.mode==='edit',x=edit?days[day].items[planEdit.i]:null;if(edit&&!x)return closePlanEditor();
+ const dlg=$('planModal').querySelector('.exercise-dialog'),top=dlg.scrollTop;
+ $('planModalTitle').textContent=edit?x.name:'New custom exercise';
+ $('planModalSubtitle').textContent=edit?dayTitle()+' · exercise '+(planEdit.i+1)+' of '+days[day].items.length:'Saved to your library on this phone';
+ const tabs=edit?'<div class="ex-tabs pe-tabs" role="tablist">'+[['settings','Settings'],['swap','Swap']].map(t=>'<button type="button" role="tab" aria-selected="'+(planEdit.tab===t[0])+'" class="'+(planEdit.tab===t[0]?'active':'')+'" data-pe-tab="'+t[0]+'">'+(t[0]==='swap'?ic('swap'):'')+t[1]+'</button>').join('')+'</div>':'';
+ const body=$('planModalBody');body.innerHTML=tabs+(edit&&planEdit.tab==='swap'?swapHtml(x):planFormHtml(planEdit.draft));
+ dlg.scrollTop=top;
+ const dr=planEdit.draft;
+ body.querySelectorAll('[data-pe-tab]').forEach(b=>b.onclick=()=>{planEdit.tab=b.dataset.peTab;renderPlanEditor();dlg.scrollTop=0});
+ body.querySelectorAll('[data-pe]').forEach(el=>{const p=el.dataset.pe;el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input',()=>{dr[p]=el.type==='checkbox'?el.checked:el.value})});
+ body.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{dr.sets=Math.min(20,Math.max(1,(+dr.sets||1)+ +b.dataset.step));$('peSets').textContent=dr.sets});
+ body.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>{if(dr.unit===b.dataset.unit)return;dr.unit=b.dataset.unit;if(dr.unit==='sec'&&+dr.max<15){dr.min=30;dr.max=45}else if(dr.unit==='reps'&&+dr.min>=15){dr.min=8;dr.max=12}renderPlanEditor()});
+ body.querySelectorAll('[data-rest]').forEach(b=>b.onclick=()=>{dr.rest=+b.dataset.rest;renderPlanEditor()});
+ body.querySelectorAll('[data-superset]').forEach(b=>b.onclick=()=>{dr.superset=b.dataset.superset;renderPlanEditor()});
+ body.querySelector('[data-pe-save]')?.addEventListener('click',savePlanEditor);
+ body.querySelector('[data-pe-remove]')?.addEventListener('click',()=>{if(!planEdit.confirmRemove){planEdit.confirmRemove=true;renderPlanEditor();return}removePlanItem(planEdit.i)});
+ body.querySelectorAll('[data-swap-equip]').forEach(b=>b.onclick=()=>{planEdit.equip=b.dataset.swapEquip;planEdit.all=false;renderPlanEditor()});
+ body.querySelector('[data-swap-all]')?.addEventListener('click',()=>{planEdit.all=true;renderPlanEditor()});
+ body.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>swapPlanExercise(planEdit.i,b.dataset.swap));
+ body.querySelectorAll('.swap-img img').forEach(im=>im.addEventListener('error',()=>{const f=im.dataset.fallback;if(f){im.removeAttribute('data-fallback');im.src=f}else im.remove()}));
+}
+function planError(msg){const el=$('peError');if(el)el.textContent=msg;else showToast(msg)}
+function savePlanEditor(){
+ const dr=planEdit.draft,name=String(dr.name||'').trim(),sets=+dr.sets,min=+dr.min,max=+dr.max,rest=+dr.rest||90,unit=dr.unit==='sec'?'sec':'reps';
+ if(!name)return planError('Give the exercise a name.');
+ if(!Number.isInteger(sets)||sets<1||sets>20)return planError('Sets must be between 1 and 20.');
+ if(!Number.isInteger(min)||min<1||!Number.isInteger(max)||max<min)return planError('Use whole numbers, with the second at least as high as the first.');
+ const fields={name,muscle:dr.muscle||'Other',equipment:dr.equipment||'Other',sets,min,max,unit,rest};
+ if(planEdit.mode==='custom'){
+  if(libraryItems().some(z=>normalizeExerciseName(z.name)===normalizeExerciseName(name)))return planError('That name is already in the library. Search for it there, or pick another name.');
+  state.customExercises=state.customExercises||[];state.customExercises.push(Object.assign({id:uid(),initial:[]},fields));
+  const added=dr.addToDay&&!days[day].rest;if(added){days[day].items.push(Object.assign({id:uid(),initial:[],superset:''},fields));planAddIntent=false}
+  save();closePlanEditor();render();showToast(added?name+' saved and added to '+dayTitle()+'.':name+' saved to your library.');return;
+ }
+ const x=days[day].items[planEdit.i];if(!x)return closePlanEditor();
+ Object.assign(x,fields,{superset:dr.superset||''});
+ save();closePlanEditor();render();showToast('Saved.');
+}
+function removePlanItem(i){
+ const d=days[day],x=d.items[i];if(!x)return;
+ Object.keys(state.entries).forEach(k=>{if(k.startsWith(planEntryPrefix(x)))delete state.entries[k]});
+ d.items.splice(i,1);save();closePlanEditor();render();showToast(x.name+' removed from '+dayTitle()+'.');
+}
+function swapPlanExercise(i,name){
+ const d=days[day],x=d.items[i];if(!x)return;let next;
+ if(x.prev&&x.prev.name===name)next=Object.assign({},x.prev,{id:uid(),superset:x.superset||''});
+ else{
+  const g=findGroup(name);if(!g)return showToast('That exercise is not in the library.');
+  const it=libraryItems().find(z=>z.name===g.name)||g.variants[0],timed=(it.unit||'reps')==='sec',same=timed===(x.unit==='sec');
+  next={id:uid(),name:g.name,muscle:it.muscle||x.muscle,equipment:(g.core?g.core.q:it.equipment)||x.equipment,unit:timed?'sec':'reps',sets:x.sets,min:same?x.min:(it.min||8),max:same?x.max:(it.max||12),rest:x.rest,superset:x.superset||'',initial:[],prev:planSnapshot(x)};
+ }
+ const kept=loggedSetCount(i),at=kept?i+1:i;
+ if(kept)d.items.splice(i+1,0,next);
+ else{Object.keys(state.entries).forEach(k=>{if(k.startsWith(planEntryPrefix(x)))delete state.entries[k]});d.items[i]=next}
+ save();closePlanEditor();render();
+ showToast(kept?'Kept your '+kept+' logged set'+(kept>1?'s':'')+' of '+x.name+'. Added '+next.name+' below.':'Swapped in '+next.name+'.');
+ requestAnimationFrame(()=>{const el=$('exercise-'+at);if(el)el.scrollIntoView({block:'center',behavior:'smooth'})});
+}
 function completedWorkingSets(since=0){
  const out=[];
  state.history.forEach(h=>{
@@ -728,7 +830,7 @@ function exportMonthlyReport(){
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('todayStart').onclick=startWorkout;$('startWorkout').onclick=startWorkout;$('finishWorkout').onclick=finishWorkout;$('pauseWorkout').onclick=pauseWorkout;$('resumeWorkout').onclick=resumeWorkout;$('discardWorkout').onclick=discardWorkout;$('addExercise').onclick=addExercise;$('addDay').onclick=addDay;$('renameDay').onclick=editDay;$('deleteDay').onclick=deleteDay;
- $('librarySearch').oninput=()=>{libShown=36;renderLibrary()};$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('librarySort').onchange=()=>{libShown=36;renderLibrary()};$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');libShown=36;renderLibrary()};$('planOnly').onclick=()=>{libPlan=!libPlan;libShown=36;renderLibrary()};$('videoOnly').onclick=toggleVideoOnly;$('libraryList').addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;const f=im.dataset.fallback;if(f){im.removeAttribute('data-fallback');im.src=f}else im.remove()},true);window.addEventListener('online',()=>{if(exerciseVisualStatus==='unavailable'&&state.settings.libraryMore)loadExerciseVisualData()});$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
+ $('librarySearch').oninput=()=>{libShown=36;renderLibrary()};$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('librarySort').onchange=()=>{libShown=36;renderLibrary()};$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');libShown=36;renderLibrary()};$('planOnly').onclick=()=>{libPlan=!libPlan;libShown=36;renderLibrary()};$('videoOnly').onclick=toggleVideoOnly;$('libraryList').addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;const f=im.dataset.fallback;if(f){im.removeAttribute('data-fallback');im.src=f}else im.remove()},true);window.addEventListener('online',()=>{if(exerciseVisualStatus==='unavailable'&&state.settings.libraryMore)loadExerciseVisualData()});$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('closePlanModal').onclick=closePlanEditor;$('planModal').onclick=e=>{if(e.target===$('planModal'))closePlanEditor()};$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('planModal').classList.contains('hidden')){closePlanEditor();return}if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
  $('timerClose').onclick=()=>{$('timerOverlay').classList.add('hidden');clearInterval(timer)};$('timerPlus').onclick=()=>{remaining+=15;tick()};$('timerMinus').onclick=()=>{remaining=Math.max(0,remaining-15);tick()};
 }
 function migrate(){
