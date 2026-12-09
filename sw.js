@@ -1,6 +1,6 @@
-const CACHE="gymlog-cache-v32";
+const CACHE="gymlog-cache-v33";
 const MEDIA_CACHE="gymlog-media-v1";
-const FILES=["./","./index.html","./app.js","./gym-exercises.js","./exercise-library.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png","./font-anton.woff","./font-fira-400.woff","./font-fira-500.woff","./font-fira-600.woff","./exercise-media.js"];
+const FILES=["./","./index.html","./league-core.js","./config.js","./app.js","./gym-exercises.js","./exercise-library.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png","./font-anton.woff","./font-fira-400.woff","./font-fira-500.woff","./font-fira-600.woff","./exercise-media.js"];
 
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{

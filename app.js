@@ -138,7 +138,7 @@ if(activeSession&&activeSession.dayId){const found=days.findIndex(d=>d.id===acti
 if(activeSession&&activeSession.status==='running')sessionStart=Number(activeSession.startedAt)||Date.now();
 const unit=()=>state.settings.unit||'kg';
 function save(){
- leagueCache=null;state.day=day;
+ leagueCache=null;state.day=day;noteLocalChange();
  const nextState=JSON.stringify(state),nextRoutine=JSON.stringify(days);
  const previousState=localStorage.getItem(KEY),previousRoutine=localStorage.getItem(ROUTINE);
  try{localStorage.setItem(KEY,nextState);localStorage.setItem(ROUTINE,nextRoutine);return true}
@@ -279,9 +279,9 @@ async function finishWorkout(){
  const d=days[day],details=[];d.items.forEach((x,e)=>{for(let si=0;si<x.sets;si++){const v=getSet(day,e,si);if(v.w!==''||v.r!==''||v.done)details.push({exercise:x.name,set:si+1,weight:v.w,reps:v.r,done:!!v.done,muscle:x.muscle,rir:v.rir===''?null:Number(v.rir),rpe:v.rpe===''?null:Number(v.rpe),setType:v.type||'working',customType:v.customType||'',superset:x.superset||''})}});
  if(!d.rest&&!details.length)return showToast('Log at least one set before finishing.');
  {const ticked=details.filter(x=>x.done).length,mins=Math.max(1,Math.round(elapsedSession()/60000));if(!await askConfirm({title:'Finish workout?',body:ticked+' set'+(ticked===1?'':'s')+' ticked'+(activeSession?' in '+mins+' min':'')+'. The session is saved to your history.',confirm:'Finish and save'}))return}
- const timestamp=Date.now(),duration=Math.floor(elapsedSession()/1000);state.history.unshift({id:uid(),timestamp,date:new Date(timestamp).toLocaleString(),day:day+1,name:d.name,details,duration});
+ const timestamp=Date.now(),duration=Math.floor(elapsedSession()/1000);state.history.unshift({id:uid(),timestamp,tzo:-new Date(timestamp).getTimezoneOffset(),date:new Date(timestamp).toLocaleString(),day:day+1,name:d.name,details,duration});
  const reward=awardWorkoutSession(state.history[0]);
- activeSession=null;sessionStart=null;sessionSeconds=0;clearInterval(sessionTicker);state.activeSession=null;save();render();updateSessionUI();showToast(reward.rankUp?'RANK UP — '+reward.rankUp+'! +'+reward.earned+' XP earned.':'Workout saved · +'+reward.earned+' XP. Strong work.');
+ activeSession=null;sessionStart=null;sessionSeconds=0;clearInterval(sessionTicker);state.activeSession=null;save();render();updateSessionUI();syncSoon(1500);showToast(reward.rankUp?'RANK UP — '+reward.rankUp+'! +'+reward.earned+' XP earned.':'Workout saved · +'+reward.earned+' XP. Strong work.');
 }
 function startTimer(n){clearInterval(timer);remaining=n;timerTotal=Math.max(1,n);$('timerOverlay').classList.remove('hidden','is-done');tick();timer=setInterval(()=>{remaining--;tick();if(remaining<=0){clearInterval(timer);$('timerValue').textContent='GO';$('timerOverlay').classList.add('is-done');if(navigator.vibrate)navigator.vibrate([180,100,180])}},1000)}
 function tick(){$('timerValue').textContent=formatTime(Math.max(0,remaining));if(remaining>0)$('timerOverlay').classList.remove('is-done');if(remaining>timerTotal)timerTotal=remaining;const r=$('timerRing');if(r)r.style.strokeDashoffset=String(339.29*(1-Math.max(0,remaining)/timerTotal))}
@@ -678,68 +678,18 @@ function swapPlanExercise(i,name){
 // ---------- V22 Compete: weekly divisions with fair scoring, and friends by share code ----------
 // Fair by design: the weight on the bar never scores. Points come from completed working sets (with
 // diminishing returns per muscle), training days, new bests against your own record, and muscle balance.
-const DIVISIONS=[
- {name:'Iron',plate:'5',color:'#6b7480',keep:0,up:250},
- {name:'Green',plate:'10',color:'#2fb36c',keep:200,up:380},
- {name:'Yellow',plate:'15',color:'#f2c230',keep:330,up:480},
- {name:'Blue',plate:'20',color:'#2f6fe4',keep:430,up:580},
- {name:'Red',plate:'25',color:'#df4237',keep:530,up:680},
- {name:'Champion',plate:'',color:'#d6b878',keep:630,up:null}];
-const SCORE_MAX={work:300,days:240,prs:180,balance:100},SCORE_TOTAL=820,DAY_POINTS=[80,70,50,40];
-const BALANCE_GROUPS=[['Push',/chest|pector|shoulder|delt|tricep/i],['Pull',/back|lat|trap|rhomboid|bicep|forearm|brachi/i],['Legs',/quad|hamstring|glute|calf|calves|adductor|abductor|leg/i],['Core',/core|ab|oblique/i]];
+// The league engine lives in league-core.js, shared with the server so both score a week the same way.
+const LG=window.GymlogLeague,DIVISIONS=LG.DIVISIONS,SCORE_MAX=LG.SCORE_MAX,SCORE_TOTAL=LG.SCORE_TOTAL,BALANCE_GROUPS=LG.BALANCE_GROUPS;
 const LEAGUE_XP={up:150,hold:60,pass:30,down:0},CHAMPION_HOLD_XP=100,DAY_MS=86400000;
 var leagueCache=null,leagueCacheKey=''; // var: save() may clear it before this line runs
-function pad2(n){return String(n).padStart(2,'0')}
-function weekStartOf(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d}
-function weekKeyOf(t){const d=weekStartOf(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
-function dayKeyOf(t){const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
-function addWeeks(key,n){const [y,m,d]=key.split('-').map(Number),x=new Date(y,m-1,d);x.setDate(x.getDate()+7*n);return weekKeyOf(x.getTime())}
-function balanceGroupOf(m){const s=String(m||'');for(const [g,re] of BALANCE_GROUPS)if(re.test(s))return g;return null}
+function localOffset(t){return -new Date(t).getTimezoneOffset()}
+function weekKeyOf(t){return LG.weekKey(t,localOffset(t))}
+function weekStartOf(t){return new Date(LG.weekStartMs(weekKeyOf(t),localOffset(t)))}
 function arenaState(){const a=state.arena||(state.arena={});if(!a.id)a.id=uid()+uid().slice(0,2);if(!a.rivals||typeof a.rivals!=='object')a.rivals={};if(!a.since)a.since=weekKeyOf(Date.now());if(typeof a.name!=='string')a.name='';return a}
-function bestRepsAtOrAbove(list,w){let best=null;(list||[]).forEach(p=>{if(p[0]>=w-1e-9&&(best===null||p[1]>best))best=p[1]});return best}
-// Score one week. bests/repBests hold your records from before this week; they are updated afterwards.
-function scoreWeek(sessions,bests,repBests){
- const perMuscle={},daySets=new Map(),groupSets={Push:0,Pull:0,Legs:0,Core:0},prAward=new Map(),typos=[],updates=[],odd={};let work=0,sets=0;
- sessions.forEach(({h,t})=>{let n=0;(h.details||[]).forEach(x=>{
-  if(!x.done||x.setType==='warmup')return;const r=Number(x.reps);if(!Number.isFinite(r)||r<1||r>1000)return;
-  const w=Math.max(0,Number(x.weight)||0),m=x.muscle||'Other',c=(perMuscle[m]=(perMuscle[m]||0)+1);n++;sets++;
-  work+=c<=10?6:c<=20?3:0;const g=balanceGroupOf(m);if(g)groupSets[g]++;
-  const ex=normalizeExerciseName(x.exercise);if(!ex||(x.setType&&x.setType!=='working'))return;
-  const e=w>0&&r<=12?w*(1+r/30):0,prev=bests[ex],prevR=bestRepsAtOrAbove(repBests[ex],w);let pts=0,kind='';
-  // A jump of more than 15% in estimated max (or double the reps) looks like a typo: no points, and it only becomes your new record if it shows up in 2+ sets that week.
-  if((e>0&&prev>0&&e>prev*1.15)||(prevR!==null&&prevR>=5&&r>prevR*2)){(odd[ex]=odd[ex]||[]).push([ex,e,w,r,x.exercise]);return}
-  if(e>0&&prev>0&&e>prev+1e-9){pts=30;kind='Estimated max'}
-  else if(prevR!==null&&r>prevR){pts=15;kind='Reps'}
-  if(pts&&(!prAward.has(ex)||prAward.get(ex).pts<pts))prAward.set(ex,{pts,kind,name:x.exercise});
-  updates.push([ex,e,w,r]);
- });if(n)daySets.set(dayKeyOf(t),(daySets.get(dayKeyOf(t))||0)+n)});
- Object.values(odd).forEach(list=>{if(list.length>=2)updates.push(...list);else typos.push(list[0][4]+' '+(+list[0][2].toFixed(2))+' × '+list[0][3])}); // repeated jumps are real, one-offs are typos
- updates.forEach(([ex,e,w,r])=>{if(e>(bests[ex]||0))bests[ex]=e;const l=repBests[ex]||(repBests[ex]=[]),q=l.find(z=>z[0]===w);if(q){if(r>q[1])q[1]=r}else l.push([w,r])});
- const days=[...daySets.values()].filter(n=>n>=3).length,prList=[...prAward.values()];
- const s={work:Math.min(SCORE_MAX.work,work),days:DAY_POINTS.slice(0,days).reduce((a,b)=>a+b,0),prs:Math.min(SCORE_MAX.prs,prList.reduce((a,p)=>a+p.pts,0)),balance:BALANCE_GROUPS.filter(([g])=>groupSets[g]>=4).length*25};
- s.total=s.work+s.days+s.prs+s.balance;return Object.assign(s,{sets,trainingDays:days,prList,typos,groupSets,perMuscle});
-}
 function leagueData(){
- const hist=(state.history||[]).map(h=>({h,t:Number(h.timestamp)||new Date(h.date).getTime()})).filter(x=>Number.isFinite(x.t)).sort((a,b)=>a.t-b.t);
- const nowKey=weekKeyOf(Date.now()),key=nowKey; // save() clears the cache whenever data changes
+ const key=weekKeyOf(Date.now()); // save() clears the cache whenever data changes
  if(leagueCache&&key===leagueCacheKey)return leagueCache;
- const byWeek=new Map();hist.forEach(x=>{const k=weekKeyOf(x.t);if(!byWeek.has(k))byWeek.set(k,[]);byWeek.get(k).push(x)});
- const bests={},repBests={},results=[];let div=0,pass=0,run=0,streak=0,current=null,guard=0;
- const first=hist.length?weekKeyOf(hist[0].t):nowKey;
- for(let k=first;guard++<600;k=addWeeks(k,1)){
-  const sessions=byWeek.get(k)||[],sc=scoreWeek(sessions,bests,repBests);
-  if(k>=nowKey){current={key:k,score:sc,div};break}
-  const d=DIVISIONS[div],before=div;let outcome;
-  if(d.up!==null&&sc.total>=d.up){outcome='up';div++}
-  else if(div===0||sc.total>=d.keep)outcome='hold';
-  else if(pass>0){outcome='pass';pass--}
-  else{outcome='down';div--}
-  streak=outcome==='down'?0:sessions.length?streak+1:streak;
-  run=sessions.length?run+1:0;if(run&&run%4===0)pass=1;
-  results.push({key:k,score:sc,before,after:div,outcome});
- }
- const best=results.reduce((m,r)=>r.score.total>(m?m.score.total:-1)?r:m,null);
- return leagueCacheKey=key,leagueCache={results,current,div,pass,streak,best,last:results[results.length-1]||null,bestDiv:results.reduce((m,r)=>Math.max(m,r.after),0)};
+ leagueCacheKey=key;return leagueCache=LG.computeLeague(state.history,Date.now(),localOffset);
 }
 function weekStatus(L){
  const d=DIVISIONS[L.div],s=L.current.score.total;
@@ -809,7 +759,7 @@ function renderLeague(){
  const pct=v=>Math.min(100,v/SCORE_TOTAL*100);
  $('leagueHero').innerHTML='<div class="league-top">'+divPlate(L.div,76)+'<div class="league-id"><span class="label">Division</span><h2>'+d.name+'</h2><p class="league-status is-'+st.kind+'">'+escapeHtml(st.text)+'</p></div><div class="league-score"><b>'+c.total+'</b><span>points this week</span></div></div>'+
   '<div class="league-track" role="img" aria-label="'+c.total+' of '+SCORE_TOTAL+' points'+(L.div?', '+d.keep+' to stay':'')+(d.up!==null?', '+d.up+' to move up':'')+'"><span class="league-fill" style="width:'+pct(c.total)+'%"></span>'+(L.div?'<i class="league-mark is-keep" style="left:'+pct(d.keep)+'%"><em>Stay '+d.keep+'</em></i>':'')+(d.up!==null?'<i class="league-mark is-up" style="left:'+pct(d.up)+'%"><em>Up '+d.up+'</em></i>':'')+'</div>'+
-  '<div class="league-foot"><span>'+(left<=1?'Last day of the week':left+' days left this week')+'</span><span>'+(L.pass?ic('check')+'Rest pass ready':'Rest pass after 4 weeks in a row')+'</span>'+(L.streak>1?'<span>'+ic('flame')+L.streak+' weeks without dropping</span>':'')+'</div>';
+  '<div class="league-foot"><span>'+(left<=1?'Last day of the week':left+' days left this week')+'</span><span>'+(L.pass?ic('check')+'Rest pass ready':'Rest pass after 4 weeks in a row')+'</span>'+(L.streak>1?'<span>'+ic('flame')+L.streak+' weeks without dropping</span>':'')+(auth&&state.sync&&state.sync.server&&state.sync.server.week===L.current.key?(state.sync.server.score===c.total?'<span class="is-verified">'+ic('check')+'Score checked by the server</span>':'<span>Server score '+state.sync.server.score+', syncing</span>'):'')+'</div>';
  const tip={work:(()=>{return c.work>=SCORE_MAX.work?'Maxed. More sets will not add points.':c.sets?'Sets 1 to 10 for each muscle earn the most.':'Each completed working set scores.'})(),
   days:c.trainingDays>=4?'Maxed at 4 days.':'A day counts once it has 3 completed sets.',
   prs:c.prList.length?c.prList.slice(0,3).map(p=>p.name+' ('+p.kind.toLowerCase()+')').join(', ')+(c.prList.length>3?' and '+(c.prList.length-3)+' more':''):'Beat your own best on any exercise you have done before.',
@@ -842,10 +792,10 @@ function askSheet(o){
   const fields=o.fields||[],m=$('askModal'),body=$('askModalBody');
   $('askModalTitle').textContent=o.title;
   body.innerHTML=(o.body?'<p class="ask-body">'+escapeHtml(o.body).replace(/\n/g,'<br>')+'</p>':'')+
-   (fields.length?'<form class="ask-form" novalidate>'+fields.map((f,i)=>'<label class="pe-field"><span class="pe-label">'+escapeHtml(f.label)+'</span><span class="ask-input"><input id="askF'+i+'" type="text"'+(f.type==='number'?' inputmode="decimal"':'')+' value="'+escapeHtml(f.value==null?'':f.value)+'" placeholder="'+escapeHtml(f.placeholder||'')+'" maxlength="'+(f.max||60)+'" autocomplete="off">'+(f.unit?'<em>'+escapeHtml(f.unit)+'</em>':'')+'</span></label>').join('')+'<button type="submit" hidden></button></form>':'')+
+   (fields.length?'<form class="ask-form" novalidate>'+fields.map((f,i)=>'<label class="pe-field"><span class="pe-label">'+escapeHtml(f.label)+'</span><span class="ask-input"><input id="askF'+i+'" type="'+(f.type==='password'?'password':f.type==='email'?'email':'text')+'"'+(f.type==='number'?' inputmode="decimal"':'')+(f.autocomplete?' autocomplete="'+f.autocomplete+'"':'')+(f.type==='email'?' autocapitalize="off" spellcheck="false"':'')+' value="'+escapeHtml(f.value==null?'':f.value)+'" placeholder="'+escapeHtml(f.placeholder||'')+'" maxlength="'+(f.max||60)+'"'+(f.autocomplete?'':' autocomplete="off"')+'>'+(f.unit?'<em>'+escapeHtml(f.unit)+'</em>':'')+'</span></label>').join('')+'<button type="submit" hidden></button></form>':'')+
    '<p class="pe-error" id="askError" role="alert"></p><div class="pe-actions"><button type="button" class="btn '+(o.danger?'danger-solid':'primary')+'" id="askOk">'+escapeHtml(o.confirm||'OK')+'</button><button type="button" class="btn" id="askCancel">'+escapeHtml(o.cancel||'Cancel')+'</button></div>';
   const finish=v=>{if(!askState||askState.finish!==finish)return;askState=null;m.classList.add('hidden');if(o.returnFocus&&o.returnFocus.focus)try{o.returnFocus.focus()}catch(e){}resolve(v)};
-  const ok=()=>{if(!fields.length)return finish(true);const vals=fields.map((f,i)=>String($('askF'+i).value||'').trim()),err=o.validate?o.validate(vals):'';if(err){$('askError').textContent=err;return}finish(vals)};
+  const ok=()=>{if(!fields.length)return finish(true);const vals=fields.map((f,i)=>f.type==='password'?String($('askF'+i).value||''):String($('askF'+i).value||'').trim()),err=o.validate?o.validate(vals):'';if(err){$('askError').textContent=err;return}finish(vals)};
   askState={finish,cancel:()=>finish(fields.length?null:false)};
   $('askOk').onclick=ok;$('askCancel').onclick=askState.cancel;
   const form=body.querySelector('form');if(form)form.onsubmit=e=>{e.preventDefault();ok()};
@@ -873,7 +823,7 @@ function renderBackupNudge(){
 function snoozeBackup(){state.settings.backupSnoozeUntil=Date.now()+7*DAY_MS;save();renderBackupNudge();showToast('We will remind you again next week.')}
 async function exportBackup(){
  state.settings=state.settings||{};const prev=state.settings.lastBackupAt;state.settings.lastBackupAt=Date.now();state.settings.backupSnoozeUntil=0;
- const name='gymlog-backup-'+new Date().toISOString().slice(0,10)+'.json',json=JSON.stringify({version:4,state,days},null,2);
+ const name='gymlog-backup-'+new Date().toISOString().slice(0,10)+'.json',json=JSON.stringify({version:4,state:Object.assign({},state,{sync:undefined}),days},null,2);
  const done=msg=>{save();renderSettings();renderBackupNudge();showToast(msg)};
  try{
   const file=new File([json],name,{type:'application/json'});
@@ -881,6 +831,210 @@ async function exportBackup(){
  }catch(e){if(e&&e.name==='AbortError'){state.settings.lastBackupAt=prev;return}}
  const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);done('Backup saved to your downloads.');
+}
+
+// ---------- V24 Account and cloud sync (PocketBase) ----------
+// Workouts sync one by one (deletions travel as tombstones). Plan, settings, measurements, favourites, XP and league
+// name sync as one bundle: the newest wins, and lists are merged so nothing logged on either phone is lost.
+// The sign-in token lives in its own storage key, never in backups.
+// var, not const: save() may run before this block, and then sees no server and does nothing.
+var SYNC_URL=String((window.GYMLOG_CONFIG&&window.GYMLOG_CONFIG.server)||'').replace(/\/+$/,'');
+const AUTH_KEY='gymlog_auth_v1',SYNC_PAGE=500;
+const SYNC_DEVICE_ONLY=['history','entries','activeSession','day','routine','sync'],SETTINGS_DEVICE_ONLY=['lastBackupAt','backupSnoozeUntil'];
+var auth=readAuth(),syncBusy=false,syncAgain=false,syncSoonTimer=null,syncInfo={state:'idle',msg:''};
+function readAuth(){try{const a=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');return a&&a.token&&a.user&&a.user.id?a:null}catch(e){return null}}
+function writeAuth(a){auth=a;try{if(a)localStorage.setItem(AUTH_KEY,JSON.stringify(a));else localStorage.removeItem(AUTH_KEY)}catch(e){}}
+function tokenExpiry(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p+'==='.slice((p.length+3)%4))).exp*1000}catch(e){return 0}}
+function syncHash(s){return hash6(s)+s.length.toString(36)}
+function histId(h){if(!h.id)h.id='t'+(Number(h.timestamp)||Date.parse(h.date)||Date.now());return String(h.id)}
+function freshSync(){return {pushed:{},rids:{},lastPull:'',stateHash:'',stateAt:0,stateRid:'',lastSyncAt:0,localEditedAt:0,blobHash:'',server:null}}
+function syncMeta(){if(!state.sync||typeof state.sync!=='object')state.sync=freshSync();return state.sync}
+async function api(p,o){
+ o=o||{};const headers={};if(o.body!==undefined)headers['Content-Type']='application/json';if(auth&&o.auth!==false)headers.Authorization=auth.token;
+ let res;try{res=await fetch(SYNC_URL+p,{method:o.method||'GET',headers,body:o.body!==undefined?JSON.stringify(o.body):undefined})}catch(e){const err=new Error('No connection.');err.offline=true;throw err}
+ if(res.status===204)return null;let data=null;try{data=await res.json()}catch(e){}
+ if(!res.ok){const err=new Error((data&&data.message)||('The server answered '+res.status+'.'));err.status=res.status;err.data=(data&&data.data)||{};throw err}
+ return data;
+}
+// What syncs as the bundle: the plan and everything but this phone's own session and history.
+function syncBlob(){
+ const st={};Object.keys(state).forEach(k=>{if(!SYNC_DEVICE_ONLY.includes(k))st[k]=state[k]});
+ st.settings=Object.assign({},state.settings||{});SETTINGS_DEVICE_ONLY.forEach(k=>delete st.settings[k]);
+ return {v:1,days,state:st};
+}
+function applyBlob(b){
+ if(!b||typeof b!=='object'||!b.state)return;
+ if(Array.isArray(b.days)&&b.days.length&&b.days.every(d=>d&&Array.isArray(d.items))){days=b.days;if(day>=days.length)day=0}
+ const keep={};SETTINGS_DEVICE_ONLY.forEach(k=>{if(state.settings&&state.settings[k]!==undefined)keep[k]=state.settings[k]});
+ Object.keys(b.state).forEach(k=>{if(!SYNC_DEVICE_ONLY.includes(k))state[k]=b.state[k]});
+ state.settings=Object.assign({},state.settings||{},keep);applyTheme();
+}
+// Both phones changed the bundle since the last sync: start from the newer one and merge the lists.
+function mergeBlobs(remote,local,localNewer){
+ const base=JSON.parse(JSON.stringify(localNewer?local:remote)),other=localNewer?remote:local,S=base.state,O=(other&&other.state)||{};
+ const union=(a,b,key)=>{const out=(a||[]).slice(),seen=new Set(out.map(key));(b||[]).forEach(x=>{const k=key(x);if(!seen.has(k)){seen.add(k);out.push(x)}});return out};
+ S.measurements=union(S.measurements,O.measurements,m=>String(m.timestamp)).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));
+ S.customExercises=union(S.customExercises,O.customExercises,x=>normalizeExerciseName(x.name));
+ if(O.libraryFavorites&&typeof O.libraryFavorites==='object')S.libraryFavorites=Object.assign({},O.libraryFavorites,S.libraryFavorites||{});
+ if(O.exerciseRatings&&typeof O.exerciseRatings==='object')S.exerciseRatings=Object.assign({},O.exerciseRatings,S.exerciseRatings||{});
+ if(O.exerciseTutorials&&typeof O.exerciseTutorials==='object')S.exerciseTutorials=Object.assign({},O.exerciseTutorials,S.exerciseTutorials||{});
+ if(O.gamification){const g=S.gamification=S.gamification||{},og=O.gamification;g.points=Math.max(Number(g.points)||0,Number(og.points)||0);g.awards=Object.assign({},og.awards||{},g.awards||{});g.claimed=Object.assign({},og.claimed||{},g.claimed||{})}
+ if(O.arena&&O.arena.rivals){const a=S.arena=S.arena||{};a.rivals=a.rivals||{};Object.keys(O.arena.rivals).forEach(id=>{const r=O.arena.rivals[id];if(!a.rivals[id]||(r&&r.at>a.rivals[id].at))a.rivals[id]=r})}
+ return base;
+}
+function setSync(stateName,msg){syncInfo={state:stateName,msg:msg||''};renderAccount()}
+function syncSoon(ms){if(!SYNC_URL||!auth)return;clearTimeout(syncSoonTimer);syncSoonTimer=setTimeout(()=>syncNow(),ms==null?15000:ms)}
+// Called by save(): notes when the bundle changed, so the newest edit wins and a sync follows.
+function noteLocalChange(){
+ if(!SYNC_URL||!auth)return;const S=syncMeta(),h=syncHash(JSON.stringify(syncBlob()));
+ if(h!==S.blobHash){S.blobHash=h;S.localEditedAt=Date.now();syncSoon()}
+}
+async function refreshToken(){
+ if(tokenExpiry(auth.token)-Date.now()>3*86400000)return;
+ const r=await api('/api/collections/users/auth-refresh',{method:'POST',body:{}});
+ writeAuth({token:r.token,user:{id:r.record.id,email:r.record.email,name:r.record.name||''}});
+}
+async function upsertWorkout(S,sid,body){
+ const rid=S.rids[sid];
+ if(rid){try{await api('/api/collections/workouts/records/'+rid,{method:'PATCH',body:{ts:body.ts,tzo:body.tzo,data:body.data,deleted:false}});return}catch(e){if(e.status!==404)throw e;delete S.rids[sid]}}
+ try{const r=await api('/api/collections/workouts/records',{method:'POST',body});S.rids[sid]=r.id}
+ catch(e){
+  if(e.status!==400||!e.data||!(e.data.sid||e.data.owner))throw e;
+  const found=await api('/api/collections/workouts/records?perPage=1&skipTotal=1&filter='+encodeURIComponent('sid="'+sid+'"'));const r=found.items&&found.items[0];if(!r)throw e;
+  S.rids[sid]=r.id;await api('/api/collections/workouts/records/'+r.id,{method:'PATCH',body:{ts:body.ts,tzo:body.tzo,data:body.data,deleted:false}});
+ }
+}
+async function syncAppState(S){
+ const blob=syncBlob(),hLocal=syncHash(JSON.stringify(blob)),dirty=hLocal!==S.stateHash;
+ const res=await api('/api/collections/app_state/records?perPage=1&skipTotal=1&filter='+encodeURIComponent('owner="'+auth.user.id+'"'));
+ const remote=res&&res.items&&res.items[0];let changed=false;
+ const push=async id=>{const b=syncBlob(),at=Date.now();
+  if(id)await api('/api/collections/app_state/records/'+id,{method:'PATCH',body:{data:b,changedAt:at}});
+  else{const r=await api('/api/collections/app_state/records',{method:'POST',body:{owner:auth.user.id,data:b,changedAt:at}});S.stateRid=r.id}
+  S.stateHash=syncHash(JSON.stringify(b));S.stateAt=at};
+ if(!remote){await push(null);return false}
+ S.stateRid=remote.id;const remoteNewer=Number(remote.changedAt)>Number(S.stateAt||0);
+ if(remoteNewer&&!dirty){applyBlob(remote.data);S.stateHash=syncHash(JSON.stringify(syncBlob()));S.stateAt=Number(remote.changedAt);return true}
+ if(remoteNewer&&dirty){applyBlob(mergeBlobs(remote.data,blob,(S.localEditedAt||0)>Number(remote.changedAt)));changed=true}
+ if(dirty||remoteNewer)await push(remote.id);
+ return changed;
+}
+async function syncNow(opts){
+ opts=opts||{};if(!SYNC_URL||!auth)return false;
+ if(syncBusy){syncAgain=true;return false}
+ if(navigator.onLine===false){setSync('offline');return false}
+ syncBusy=true;setSync('syncing');let pulledChanges=false;
+ try{
+  await refreshToken();const S=syncMeta(),me=auth.user.id;
+  // 1. Pull workouts that changed on the server since the last pull.
+  let page=1,maxSeen=S.lastPull;
+  for(;;){
+   const f='owner="'+me+'"'+(S.lastPull?' && updated>="'+S.lastPull+'"':'');
+   const res=await api('/api/collections/workouts/records?perPage='+SYNC_PAGE+'&page='+page+'&skipTotal=1&sort=updated&filter='+encodeURIComponent(f));
+   const items=(res&&res.items)||[];
+   items.forEach(r=>{
+    if(r.updated>maxSeen)maxSeen=r.updated;S.rids[r.sid]=r.id;
+    const i=state.history.findIndex(h=>histId(h)===r.sid);
+    if(r.deleted){if(i>=0){state.history.splice(i,1);pulledChanges=true}delete S.pushed[r.sid];return}
+    const entry=r.data;if(!entry||!Array.isArray(entry.details))return;
+    if(!entry.id)entry.id=r.sid;if(typeof entry.tzo!=='number'&&typeof r.tzo==='number')entry.tzo=r.tzo;
+    const hr=syncHash(JSON.stringify(entry));
+    if(i>=0){const hl=syncHash(JSON.stringify(state.history[i]));if(hl===hr){S.pushed[r.sid]=hr;return}if(S.pushed[r.sid]&&S.pushed[r.sid]!==hl)return;state.history[i]=entry}
+    else{if(S.pushed[r.sid]===hr)return; // deleted on this phone since the last sync: the deletion goes out below
+     state.history.push(entry)}
+    S.pushed[r.sid]=hr;pulledChanges=true;
+   });
+   if(items.length<SYNC_PAGE)break;page++;
+  }
+  S.lastPull=maxSeen;
+  if(pulledChanges)state.history.sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
+  // 2. Push new or changed workouts, then deletions made on this phone.
+  const here=new Set();
+  for(const h of state.history){
+   const sid=histId(h),hh=syncHash(JSON.stringify(h));here.add(sid);if(S.pushed[sid]===hh)continue;
+   const ts=Number(h.timestamp)||Date.parse(h.date)||Date.now();
+   await upsertWorkout(S,sid,{owner:me,sid,ts,tzo:typeof h.tzo==='number'?h.tzo:-new Date(ts).getTimezoneOffset(),data:h,deleted:false});
+   S.pushed[sid]=hh;
+  }
+  for(const sid of Object.keys(S.pushed)){
+   if(here.has(sid))continue;const rid=S.rids[sid];
+   if(rid)await api('/api/collections/workouts/records/'+rid,{method:'PATCH',body:{deleted:true,data:{}}}).catch(e=>{if(e.status!==404)throw e});
+   delete S.pushed[sid];
+  }
+  // 3. Plan, settings and the rest.
+  if(await syncAppState(S))pulledChanges=true;
+  // 4. The server's own score for this week.
+  try{const wk=weekKeyOf(Date.now()),r=await api('/api/collections/league_weeks/records?perPage=1&skipTotal=1&filter='+encodeURIComponent('week="'+wk+'"'));const it=r&&r.items&&r.items[0];S.server=it?{week:wk,score:it.score,at:Date.now()}:{week:wk,score:0,at:Date.now()}}catch(e){}
+  S.lastSyncAt=Date.now();S.blobHash=syncHash(JSON.stringify(syncBlob()));
+  save();if(pulledChanges)render();else renderLeague();
+  setSync('done');if(opts.toast)showToast('Synced.');return true;
+ }catch(e){
+  if(e.status===401){writeAuth(null);setSync('signedout','Your sign-in expired. Sign in again to keep syncing.')}
+  else setSync(e.offline?'offline':'error',e.offline?'':e.message);
+  if(opts.toast)showToast(e.offline?'No connection. Your workouts are safe on this phone and will sync later.':'Sync failed: '+e.message);
+  return false;
+ }finally{syncBusy=false;if(syncAgain){syncAgain=false;setTimeout(()=>syncNow(),400)}}
+}
+function friendlyAuthError(e,signUp){
+ if(e.offline)return 'No connection. Try again when you are online.';
+ const d=e.data||{};
+ if(d.email&&d.email.code==='validation_not_unique')return 'That email already has an account. Sign in instead.';
+ if(d.email)return 'Enter a valid email address.';
+ if(d.password)return 'Use a password of 8 to 71 characters.';
+ if(e.status===429)return 'Too many attempts. Wait a minute and try again.';
+ if(!signUp&&e.status===400)return 'Email or password is wrong.';
+ return e.message||'Something went wrong. Try again.';
+}
+async function signIn(email,password){
+ const r=await api('/api/collections/users/auth-with-password',{method:'POST',body:{identity:email,password},auth:false});
+ writeAuth({token:r.token,user:{id:r.record.id,email:r.record.email,name:r.record.name||''}});
+ // A fresh sign-in is not an edit: the account's plan and settings win over this phone's defaults.
+ state.sync=freshSync();state.sync.blobHash=syncHash(JSON.stringify(syncBlob()));save();renderAccount();
+ const n=(state.history||[]).length;const ok=await syncNow();
+ showToast(ok?'Signed in. '+(state.history||[]).length+' workouts are on this phone and in your account.':'Signed in. Sync will finish when you are online.');
+ return n;
+}
+async function openSignIn(){
+ const v=await askSheet({title:'Sign in',body:'Your workouts sync between this phone and your account.',fields:[{label:'Email',type:'email',autocomplete:'username',max:120},{label:'Password',type:'password',autocomplete:'current-password',max:71}],confirm:'Sign in',
+  validate:x=>!x[0]||!x[1]?'Enter your email and password.':''});
+ if(!v)return;
+ try{await signIn(v[0],v[1])}catch(e){showToast(friendlyAuthError(e,false));if(!e.offline)setTimeout(openSignIn,300)}
+}
+async function openSignUp(){
+ const v=await askSheet({title:'Create account',body:'Free. Your workouts are backed up and you can use them on any phone. The workouts already on this phone are kept and uploaded.',
+  fields:[{label:'Name (shown in leagues)',max:24,value:(state.arena&&state.arena.name)||''},{label:'Email',type:'email',autocomplete:'username',max:120},{label:'Password (at least 8 characters)',type:'password',autocomplete:'new-password',max:71}],confirm:'Create account',
+  validate:x=>!x[1]?'Enter your email.':x[2].length<8?'Use at least 8 characters for the password.':''});
+ if(!v)return;
+ try{
+  await api('/api/collections/users/records',{method:'POST',auth:false,body:{name:v[0],email:v[1],password:v[2],passwordConfirm:v[2],emailVisibility:false}});
+  if(v[0]){arenaState().name=v[0]}
+  await signIn(v[1],v[2]);
+ }catch(e){showToast(friendlyAuthError(e,true))}
+}
+async function openPasswordReset(){
+ const v=await askSheet({title:'Reset your password',body:'We will email you a link to choose a new password.',fields:[{label:'Email',type:'email',autocomplete:'username',max:120}],confirm:'Send link',validate:x=>x[0]?'':'Enter your email.'});
+ if(!v)return;
+ try{await api('/api/collections/users/request-password-reset',{method:'POST',auth:false,body:{email:v[0]}});showToast('If that email has an account, a reset link is on its way.')}
+ catch(e){showToast(friendlyAuthError(e,false))}
+}
+function signOut(){writeAuth(null);delete state.sync;save();setSync('idle');showToast('Signed out. Your workouts stay on this phone.')}
+async function deleteAccount(){
+ if(!auth)return;
+ if(!await askConfirm({title:'Delete your account?',body:'Your account and everything stored in it are deleted from the server. The workouts on this phone stay here.',confirm:'Delete account',danger:true}))return;
+ try{await api('/api/collections/users/records/'+auth.user.id,{method:'DELETE'});signOut();showToast('Account deleted. Your workouts stay on this phone.')}
+ catch(e){showToast(e.offline?'No connection. Try again when you are online.':'Could not delete the account: '+e.message)}
+}
+function syncAgo(t){if(!t)return 'not yet';const s=Math.round((Date.now()-t)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+function renderAccount(){
+ const box=$('accountCard');if(!box)return;box.classList.toggle('hidden',!SYNC_URL);if(!SYNC_URL)return;
+ if(!auth){
+  box.innerHTML='<div class="setting-row"><div><b>Account</b><small>'+escapeHtml(syncInfo.state==='signedout'&&syncInfo.msg?syncInfo.msg:'Sign in to back up your workouts and use them on any phone. Free.')+'</small></div><div class="account-actions"><button class="btn sm primary" id="acctSignUp">Create account</button><button class="btn sm" id="acctSignIn">Sign in</button></div></div><button class="text-btn account-forgot" id="acctReset">Forgot your password?</button>';
+  $('acctSignUp').onclick=openSignUp;$('acctSignIn').onclick=openSignIn;$('acctReset').onclick=openPasswordReset;return;
+ }
+ const S=state.sync||{},st=syncInfo.state;
+ const line=st==='syncing'?'Syncing…':st==='offline'?'Offline. Your workouts will sync when you are back online.':st==='error'?'Last sync failed: '+syncInfo.msg:'Synced '+syncAgo(S.lastSyncAt)+'. '+(state.history||[]).length+' workouts in your account.';
+ box.innerHTML='<div class="setting-row"><div><b>Signed in as '+escapeHtml(auth.user.email)+'</b><small class="sync-line is-'+st+'">'+escapeHtml(line)+'</small></div><div class="account-actions"><button class="btn sm primary" id="acctSync"'+(st==='syncing'?' disabled':'')+'>Sync now</button><button class="btn sm" id="acctOut">Sign out</button></div></div><button class="text-btn account-delete" id="acctDelete">Delete account</button>';
+ $('acctSync').onclick=()=>syncNow({toast:true});$('acctOut').onclick=signOut;$('acctDelete').onclick=deleteAccount;
 }
 function completedWorkingSets(since=0){
  const out=[];
@@ -975,7 +1129,7 @@ function renderProgress(){
  renderMeasurementTrend();
 }
 function renderHistory(){$('historyList').innerHTML=state.history.length?state.history.map(h=>'<details class="history-card"><summary><span><b>'+escapeHtml(h.name)+'</b><small>'+escapeHtml(h.date)+' · '+formatTime(h.duration||0)+'</small></span><strong>'+((h.details||[]).length)+' sets</strong></summary><div class="history-detail">'+(h.details||[]).map(x=>'<div><span>'+escapeHtml(x.exercise)+'<small>'+(x.set?'Set '+x.set+' · ':'')+escapeHtml(x.setType||'working')+(x.rir!=null?' · RIR '+x.rir:'')+(x.rpe!=null?' · RPE '+x.rpe:'')+'</small></span><b>'+escapeHtml(x.weight||'—')+' '+unit()+' × '+escapeHtml(x.reps||'—')+'</b></div>').join('')+'</div></details>').join(''):'<div class="empty-state">No finished workouts yet. Finish a session on the Train tab and it will appear here.</div>'}
-function renderSettings(){$('unitSetting').textContent=unit().toUpperCase();$('themeSetting').textContent=state.settings.theme==='light'?'Light':'Dark';const lastBackup=Number(state.settings.lastBackupAt)||0;$('plateSetting').textContent=(PLATES.find(p=>p[0]===(state.settings.plate||'yellow'))||PLATES[0])[1];$('backupStatus').textContent=(lastBackup?'Last backup '+new Date(lastBackup).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'.':'No backup yet.')+(storagePersisted===true?' This phone keeps your data protected.':storagePersisted===false?' The browser may clear data when space runs low, so back up regularly.':'');}
+function renderSettings(){renderAccount();$('unitSetting').textContent=unit().toUpperCase();$('themeSetting').textContent=state.settings.theme==='light'?'Light':'Dark';const lastBackup=Number(state.settings.lastBackupAt)||0;$('plateSetting').textContent=(PLATES.find(p=>p[0]===(state.settings.plate||'yellow'))||PLATES[0])[1];$('backupStatus').textContent=(lastBackup?'Last backup '+new Date(lastBackup).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+'.':'No backup yet.')+(storagePersisted===true?' This phone keeps your data protected.':storagePersisted===false?' The browser may clear data when space runs low, so back up regularly.':'');}
 async function switchUnit(){const old=unit(),next=old==='kg'?'lb':'kg',factor=old==='kg'?2.20462262:1/2.20462262;if(!await askConfirm({title:'Switch to '+next+'?',body:'Every saved weight is converted from '+old+' to '+next+'.',confirm:'Convert to '+next}))return;Object.values(state.entries).forEach(v=>{if(v&&v.w!==''&&v.w!=null)v.w=Math.round(Number(v.w)*factor*10)/10});state.history.forEach(h=>(h.details||[]).forEach(x=>{if(x.weight!==''&&x.weight!=null)x.weight=Math.round(Number(x.weight)*factor*10)/10}));days.forEach(d=>d.items.forEach(x=>x.initial.forEach(v=>{if(v[0]!=null&&v[0]!=='')v[0]=Math.round(Number(v[0])*factor*10)/10})));state.settings.unit=next;save();render();showToast('Converted to '+next.toUpperCase())}
 function switchTheme(){state.settings.theme=state.settings.theme==='light'?'dark':'light';save();applyTheme();renderSettings()}
 function applyTheme(){const light=state.settings.theme==='light';document.body.classList.toggle('light-theme',light);document.documentElement.dataset.plate=PLATES.some(p=>p[0]===state.settings.plate)?state.settings.plate:'yellow';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=light?'#eceef1':'#12161b'}
@@ -1006,7 +1160,7 @@ function importBackup(file){
   if(!await askConfirm({title:'Restore this backup?',body:data.days.length+' training days, '+exerciseCount+' exercises and '+sessionCount+' saved workouts.\n\nEverything on this phone now is replaced. Back up first if you want to keep it.',confirm:'Replace and restore',danger:true}))return;
   const oldState=state,oldDays=days,oldDay=day,oldSession=activeSession;
   try{
-   state=JSON.parse(JSON.stringify(data.state));state.entries=state.entries||{};state.history=state.history||[];state.settings=state.settings||{};
+   state=JSON.parse(JSON.stringify(data.state));delete state.sync;state.entries=state.entries||{};state.history=state.history||[];state.settings=state.settings||{};
    days=normalizeDays(data.days);day=Math.max(0,Math.min(Number(state.day)||0,days.length-1));activeSession=state.activeSession||null;
    if(!save())throw Error('The device could not save the restored data');
    render();restoreSessionClock();showToast('Backup restored successfully.');
@@ -1030,7 +1184,7 @@ function exportMonthlyReport(){
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('todayStart').onclick=startWorkout;$('startWorkout').onclick=startWorkout;$('finishWorkout').onclick=finishWorkout;$('pauseWorkout').onclick=pauseWorkout;$('resumeWorkout').onclick=resumeWorkout;$('discardWorkout').onclick=discardWorkout;$('addExercise').onclick=addExercise;$('addDay').onclick=addDay;$('renameDay').onclick=editDay;$('deleteDay').onclick=deleteDay;
- $('librarySearch').oninput=()=>{libShown=36;renderLibrary()};$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('librarySort').onchange=()=>{libShown=36;renderLibrary()};$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');libShown=36;renderLibrary()};$('planOnly').onclick=()=>{libPlan=!libPlan;libShown=36;renderLibrary()};$('videoOnly').onclick=toggleVideoOnly;$('leagueName').oninput=e=>{arenaState().name=e.target.value.slice(0,24);e.target.classList.remove('is-error');save()};$('leagueShare').onclick=shareLeagueCode;$('leagueAdd').onclick=()=>{if(addRivalFromText($('leagueCodeIn').value)){$('leagueCodeIn').value='';renderLeague()}};$('leagueCodeIn').onkeydown=e=>{if(e.key==='Enter')$('leagueAdd').click()};window.addEventListener('hashchange',()=>{if(/rival=/.test(location.hash))handleLeagueLink()});$('libraryList').addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;const f=im.dataset.fallback;if(f){im.removeAttribute('data-fallback');im.src=f}else im.remove()},true);window.addEventListener('online',()=>{if(exerciseVisualStatus==='unavailable'&&state.settings.libraryMore)loadExerciseVisualData()});$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('closePlanModal').onclick=closePlanEditor;$('askModal').onclick=e=>{if(e.target===$('askModal')&&askState)askState.cancel()};$('planModal').onclick=e=>{if(e.target===$('planModal'))closePlanEditor()};$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('backupNudgeGo').onclick=exportBackup;$('backupNudgeLater').onclick=snoozeBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(askState){askState.cancel();return}if(!$('planModal').classList.contains('hidden')){closePlanEditor();return}if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=async()=>{const n=(state.history||[]).length;if(!n)return showToast('Your history is already empty.');if(await askConfirm({title:'Clear all workout history?',body:'All '+n+' saved workout'+(n===1?'':'s')+' are deleted from this phone. This cannot be undone. Back up first if you might want them.',confirm:'Delete '+n+' workout'+(n===1?'':'s'),danger:true})){state.history=[];save();render();showToast('History cleared.')}};
+ $('librarySearch').oninput=()=>{libShown=36;renderLibrary()};$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('librarySort').onchange=()=>{libShown=36;renderLibrary()};$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');libShown=36;renderLibrary()};$('planOnly').onclick=()=>{libPlan=!libPlan;libShown=36;renderLibrary()};$('videoOnly').onclick=toggleVideoOnly;$('leagueName').oninput=e=>{arenaState().name=e.target.value.slice(0,24);e.target.classList.remove('is-error');save()};$('leagueShare').onclick=shareLeagueCode;$('leagueAdd').onclick=()=>{if(addRivalFromText($('leagueCodeIn').value)){$('leagueCodeIn').value='';renderLeague()}};$('leagueCodeIn').onkeydown=e=>{if(e.key==='Enter')$('leagueAdd').click()};window.addEventListener('hashchange',()=>{if(/rival=/.test(location.hash))handleLeagueLink()});$('libraryList').addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;const f=im.dataset.fallback;if(f){im.removeAttribute('data-fallback');im.src=f}else im.remove()},true);window.addEventListener('online',()=>{if(exerciseVisualStatus==='unavailable'&&state.settings.libraryMore)loadExerciseVisualData()});$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('closePlanModal').onclick=closePlanEditor;$('askModal').onclick=e=>{if(e.target===$('askModal')&&askState)askState.cancel()};$('planModal').onclick=e=>{if(e.target===$('planModal'))closePlanEditor()};$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('backupNudgeGo').onclick=exportBackup;$('backupNudgeLater').onclick=snoozeBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(askState){askState.cancel();return}if(!$('planModal').classList.contains('hidden')){closePlanEditor();return}if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=async()=>{const n=(state.history||[]).length;if(!n)return showToast('Your history is already empty.');if(await askConfirm({title:'Clear all workout history?',body:'All '+n+' saved workout'+(n===1?'':'s')+' are deleted from this phone'+(auth?' and from your account':'')+'. This cannot be undone. Back up first if you might want them.',confirm:'Delete '+n+' workout'+(n===1?'':'s'),danger:true})){state.history=[];save();render();syncSoon(1500);showToast('History cleared.')}};
  $('timerClose').onclick=()=>{$('timerOverlay').classList.add('hidden');clearInterval(timer)};$('timerPlus').onclick=()=>{remaining+=15;tick()};$('timerMinus').onclick=()=>{remaining=Math.max(0,remaining-15);tick()};
 }
 function migrate(){
@@ -1038,6 +1192,6 @@ function migrate(){
  let changed=false;days.forEach((d,di)=>d.items.forEach((x,ei)=>{for(let si=0;si<x.sets;si++){const old=state.entries[di+'_'+ei+'_'+si];const fresh=d.id+'_'+x.id+'_'+si;if(old&&!state.entries[fresh]){state.entries[fresh]=old;changed=true}}}));
  if(changed)save();
 }
-arenaState();migrate();save();bind();applyTheme();render();restoreSessionClock();handleLeagueLink();settleLeague();protectStorage();setTimeout(loadExerciseVisualData,800);
+arenaState();migrate();save();bind();applyTheme();render();restoreSessionClock();handleLeagueLink();settleLeague();protectStorage();if(auth)setTimeout(()=>syncNow(),1200);window.addEventListener('online',()=>syncSoon(500));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth&&Date.now()-((state.sync&&state.sync.lastSyncAt)||0)>120000)syncSoon(300)});setTimeout(loadExerciseVisualData,800);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
