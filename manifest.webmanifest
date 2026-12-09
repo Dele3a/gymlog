@@ -1,17 +1,18 @@
 {
   "id": "./",
-  "name": "GYMLOG — Train with intent.",
+  "name": "GYMLOG",
   "short_name": "GYMLOG",
-  "description": "Premium strength training and progress tracker.",
+  "description": "Log every set, follow your split and see your strength progress. Works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0e12",
-  "theme_color": "#10141c",
+  "background_color": "#12161b",
+  "theme_color": "#12161b",
   "orientation": "portrait",
   "icons": [
     {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
     {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"},
     {"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}
   ]
 }

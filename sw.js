@@ -1,5 +1,6 @@
-const CACHE="gymlog-cache-v26";
-const FILES=["./","./index.html","./app.js","./gym-exercises.js","./exercise-videos.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png"];
+const CACHE="gymlog-cache-v30";
+const MEDIA_CACHE="gymlog-media-v1";
+const FILES=["./","./index.html","./app.js","./gym-exercises.js","./exercise-library.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png","./font-anton.woff","./font-fira-400.woff","./font-fira-500.woff","./font-fira-600.woff","./exercise-media.js"];
 
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
@@ -28,7 +29,19 @@ self.addEventListener("fetch",event=>{
  const request=event.request;
  if(request.method!=="GET")return;
  const url=new URL(request.url);
- // Never intercept RepDB/CDN requests. Let the browser handle their CORS,
+ // Exercise pictures (RepDB / Everkinetic files on jsDelivr, pinned to a commit) never change:
+ // keep a copy after the first view so the Library works offline in the gym.
+ if((url.hostname==="cdn.jsdelivr.net"&&/^\/gh\/(RepDB\/exercise-dataset|everkinetic\/data)@[0-9a-f]{7,40}\/.+\.(webp|svg)$/.test(url.pathname))||(url.hostname==="pub-585d42eb1aa64a67aedf483ec328d3fe.r2.dev"&&/^\/exercise-posters\/.+\.jpg$/.test(url.pathname))){
+  event.respondWith((async()=>{
+   const cache=await caches.open(MEDIA_CACHE),hit=await cache.match(request);
+   if(hit)return hit;
+   const response=await fetch(request);
+   if(response.ok||response.type==="opaque")cache.put(request,response.clone()).catch(()=>{});
+   return response;
+  })());
+  return;
+ }
+ // Never intercept other cross-origin requests (RepDB JSON, videos). Let the browser handle their CORS,
  // response status and timeout without a service-worker HTML fallback.
  if(url.origin!==self.location.origin)return;
  event.respondWith((async()=>{
