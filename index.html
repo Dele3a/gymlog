@@ -26,7 +26,7 @@
  color-scheme:dark;
  --ink:#12161b;--s1:#191e25;--s2:#20262e;--s3:#2b323c;
  --line:#2d353f;--hair:rgba(255,255,255,.065);
- --text:#f1f0eb;--muted:#9aa3ae;--faint:#6d7782;
+ --text:#f1f0eb;--muted:#9aa3ae;--faint:#838d98;
  --good:#4cc38a;--warn:#e9a23b;--bad:#ef6a5b;
  --glass:rgba(18,22,27,.84);--glass-2:rgba(30,36,44,.9);
  --steel-1:#4b535d;--steel-2:#7a838e;--steel-3:#a9b1ba;
@@ -40,7 +40,7 @@
  --raise:inset 0 1px 0 rgba(255,255,255,.035);
  --pad:20px;
 }
-html[data-plate="red"]{--accent:#df4237;--accent-ink:#ff7a6e;--on-accent:#fff;--accent-soft:rgba(223,66,55,.15);--accent-line:rgba(223,66,55,.48)}
+html[data-plate="red"]{--accent:#c93a2f;--accent-ink:#ff7a6e;--on-accent:#fff;--accent-soft:rgba(223,66,55,.15);--accent-line:rgba(223,66,55,.48)}
 html[data-plate="blue"]{--accent:#2f6fe4;--accent-ink:#7aa6f7;--on-accent:#fff;--accent-soft:rgba(47,111,228,.17);--accent-line:rgba(47,111,228,.5)}
 html[data-plate="green"]{--accent:#2fb36c;--accent-ink:#5ad692;--on-accent:#04140b;--accent-soft:rgba(47,179,108,.15);--accent-line:rgba(47,179,108,.46)}
 html[data-plate="brass"]{--accent:#d6b878;--accent-ink:#e3c993;--on-accent:#1a160e;--accent-soft:rgba(214,184,120,.14);--accent-line:rgba(214,184,120,.44)}
@@ -49,11 +49,12 @@ body.light-theme{
  color-scheme:light;
  --ink:#eceef1;--s1:#ffffff;--s2:#f3f4f6;--s3:#e1e5ea;
  --line:#d7dce2;--hair:rgba(18,22,27,.08);
- --text:#14181d;--muted:#5d6772;--faint:#8b949e;
+ --text:#14181d;--muted:#5d6772;--faint:#646d77;
+ --good:#18764a;--warn:#8f5b00;--bad:#b8342a;
  --glass:rgba(236,238,241,.86);--glass-2:rgba(255,255,255,.92);
  --steel-1:#9aa2ab;--steel-2:#6e7782;--steel-3:#4c545e;
  --raise:0 1px 2px rgba(18,22,27,.05);
- --accent-ink:#8a6900;
+ --accent-ink:#7d5f00;
 }
 html[data-plate="red"] body.light-theme{--accent-ink:#b62e24}
 html[data-plate="blue"] body.light-theme{--accent-ink:#2459c2}
@@ -568,7 +569,7 @@ input,textarea{accent-color:var(--accent)}
 .v10-video-link{display:grid;gap:8px}
 .v10-video-link label{font:600 14px var(--sans)}
 .v10-video-link>div{display:flex;gap:8px}
-.v10-video-link input{flex:1;min-width:0;width:100%}
+.v10-video-link input{flex:1;min-width:0;width:100%;min-height:44px}
 .v10-video-link small{font-size:12px;color:var(--muted)}
 .v10-video-actions{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .v13-exercise-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%;margin:4px 0}
@@ -906,6 +907,23 @@ input,textarea{accent-color:var(--accent)}
 .league-rule-list{display:grid;gap:10px;margin:0;padding-left:18px;font:400 14px/1.55 var(--sans);color:var(--muted)}
 .league-rule-list b{color:var(--text);font-weight:600}
 @media (max-width:520px){.league-top{grid-template-columns:auto 1fr}.league-score{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;text-align:left}.league-score b{display:inline}}
+/* ---------- V23 in-app questions and backup reminder ---------- */
+.ask-dialog{width:min(460px,100%)}
+.ask-body{margin:-6px 0 18px;color:var(--muted);font:400 15px/1.5 var(--sans)}
+.ask-form{display:grid;gap:14px;margin-bottom:16px}
+.ask-form .pe-field{gap:6px}
+.ask-input{display:flex;align-items:center;gap:10px}
+.ask-input input{flex:1;min-width:0;width:100%}
+.ask-input em{font:500 14px var(--sans);font-style:normal;color:var(--muted);min-width:22px}
+.ask-dialog .pe-actions{margin-top:4px}
+.ask-dialog .pe-actions .btn{flex:1 1 150px;justify-content:center}
+.btn.danger-solid{background:#c43c30;border-color:#c43c30;color:#fff}
+.backup-nudge{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;margin-bottom:14px;border-color:var(--accent-line);background:var(--accent-soft)}
+.backup-nudge.hidden{display:none}
+.backup-nudge-ic{width:22px;height:22px;margin-top:2px;color:var(--accent-ink)}
+.backup-nudge b{font:600 16px var(--sans)}
+.backup-nudge p{margin:4px 0 12px;color:var(--muted);font:400 14px/1.5 var(--sans)}
+.backup-nudge-actions{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
@@ -953,6 +971,7 @@ input,textarea{accent-color:var(--accent)}
   <div><h1 id="homeGreeting">Ready to train</h1><p id="helloStats">Your training overview.</p></div>
   <button class="btn primary desk-only" id="startWorkout"><svg class="i i-fill"><use href="#i-play"/></svg>Start session</button>
  </div>
+ <div class="card backup-nudge hidden" id="backupNudge" role="region" aria-label="Backup reminder"><svg class="i backup-nudge-ic" aria-hidden="true"><use href="#i-download"/></svg><div><b>Back up your workouts</b><p id="backupNudgeText"></p><div class="backup-nudge-actions"><button class="btn sm primary" id="backupNudgeGo">Back up now</button><button class="btn sm" id="backupNudgeLater">Remind me next week</button></div></div></div>
  <div class="home-layout">
   <article class="card today-card">
    <div class="today-label"><span class="pip"></span><span id="todayDayLabel">Up next</span></div>
@@ -1090,7 +1109,7 @@ input,textarea{accent-color:var(--accent)}
  <h2 class="section-title">Your data</h2>
  <div class="card settings-list">
   <div class="setting-row"><div><b>Workout history</b><small>Review finished sessions and sets.</small></div><button class="btn sm" data-tab="history">Open</button></div>
-  <div class="setting-row"><div><b>Download backup</b><small id="backupStatus">No backup recorded on this device.</small></div><button class="btn sm primary" id="exportBtn2"><svg class="i"><use href="#i-download"/></svg>Download</button></div>
+  <div class="setting-row"><div><b>Back up</b><small id="backupStatus">No backup yet.</small></div><button class="btn sm primary" id="exportBtn2"><svg class="i"><use href="#i-download"/></svg>Back up</button></div>
   <div class="setting-row"><div><b>Restore backup</b><small>Replace this device's data with a backup file.</small></div><label class="btn sm" for="importInput"><svg class="i"><use href="#i-upload"/></svg>Choose file</label><input id="importInput" type="file" accept="application/json" hidden></div>
   <div class="setting-row"><div><b>Clear workout history</b><small>Removes finished sessions. This can't be undone.</small></div><button class="btn sm ghost danger" id="clearHistory">Clear</button></div>
  </div>
@@ -1123,6 +1142,7 @@ input,textarea{accent-color:var(--accent)}
 </div>
 <div id="exerciseModal" class="exercise-modal hidden" role="dialog" aria-modal="true" aria-labelledby="exerciseModalTitle"><div class="exercise-dialog"><div class="exercise-dialog-head"><div><h2 id="exerciseModalTitle">Exercise</h2><p id="exerciseModalSubtitle" class="tiny muted"></p></div><button class="icon-btn" id="closeExerciseModal" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><div id="exerciseModalBody"></div></div></div>
 <div id="planModal" class="exercise-modal hidden" role="dialog" aria-modal="true" aria-labelledby="planModalTitle"><div class="exercise-dialog plan-dialog"><div class="exercise-dialog-head"><div><h2 id="planModalTitle">Exercise</h2><p id="planModalSubtitle" class="tiny muted"></p></div><button class="icon-btn" id="closePlanModal" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div><div id="planModalBody"></div></div></div>
+<div id="askModal" class="exercise-modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="askModalTitle"><div class="exercise-dialog ask-dialog"><div class="exercise-dialog-head"><div><h2 id="askModalTitle">Question</h2></div></div><div id="askModalBody"></div></div></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="gym-exercises.js"></script>
 <script src="exercise-library.js"></script>
