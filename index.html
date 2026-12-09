@@ -838,6 +838,74 @@ input,textarea{accent-color:var(--accent)}
 .swap-img .lib-mono{font-size:18px}
 .swap-name{display:block;font:600 14px/1.3 var(--sans)}
 .swap-sub{display:block;margin-top:2px;color:var(--muted);font:400 12px/1.4 var(--sans)}
+/* ---------- V22 Compete: divisions, weekly score, league table ---------- */
+.league-hero{padding:22px;margin-bottom:16px}
+.league-top{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px}
+.league-id h2{font:400 clamp(40px,9vw,60px)/.95 var(--display);text-transform:uppercase;letter-spacing:.01em;margin:4px 0 6px}
+.league-status{margin:0;font:500 14px/1.45 var(--sans);color:var(--muted)}
+.league-status.is-up{color:var(--good)}
+.league-status.is-risk{color:var(--warn)}
+.league-score{text-align:right}
+.league-score b{display:block;font:400 clamp(40px,10vw,56px)/1 var(--display);font-variant-numeric:tabular-nums}
+.league-score span{font:500 12px var(--sans);color:var(--muted)}
+.league-track{position:relative;height:12px;margin:22px 0 30px;border-radius:999px;background:var(--s2)}
+.league-fill{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--accent);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.league-mark{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--text);opacity:.75}
+.league-mark em{position:absolute;top:22px;left:50%;transform:translateX(-50%);font:500 11px var(--sans);font-style:normal;color:var(--muted);white-space:nowrap}
+.league-mark.is-up{background:var(--good)}
+.league-foot{display:flex;flex-wrap:wrap;gap:6px 18px;font:500 13px var(--sans);color:var(--muted)}
+.league-foot span{display:inline-flex;align-items:center;gap:6px}
+.league-foot .i{width:14px;height:14px}
+.div-plate{flex:none;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.league-grid{display:grid;gap:16px;margin-bottom:16px}
+@media (min-width:900px){.league-grid{grid-template-columns:1fr 1fr;align-items:start}}
+.score-rows{display:grid;gap:16px}
+.score-row-top{display:flex;justify-content:space-between;gap:12px;font:500 14px var(--sans)}
+.score-row-top span{color:var(--muted);font-variant-numeric:tabular-nums}
+.score-bar{height:8px;margin:8px 0 6px;border-radius:999px;background:var(--s2);overflow:hidden}
+.score-bar span{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.score-row small{font:400 12px/1.45 var(--sans);color:var(--muted)}
+.league-typo{margin:4px 0 0;padding:10px 12px;border-radius:var(--r-sm);background:var(--s2);font:500 12px/1.45 var(--sans);color:var(--warn)}
+.league-row{display:grid;grid-template-columns:22px 32px 1fr auto auto;align-items:center;gap:10px;min-height:52px;padding:6px 6px 6px 10px;border:1px solid transparent;border-radius:var(--r-md)}
+.league-row+.league-row{margin-top:4px}
+.league-row.is-me{border-color:var(--accent-line);background:var(--accent-soft)}
+.league-row.is-ghost{border:1px dashed var(--line);opacity:.8}
+.league-place{font:400 18px var(--display);color:var(--muted);text-align:center}
+.league-who b{display:block;font:600 14px/1.3 var(--sans);overflow-wrap:anywhere}
+.league-who small{font:400 12px var(--sans);color:var(--muted)}
+.league-pts{font:400 22px var(--display);font-variant-numeric:tabular-nums;padding-right:4px}
+.league-row .icon-btn{width:34px;height:34px}
+.league-stale{margin:10px 2px 0;font:400 13px/1.5 var(--sans);color:var(--muted)}
+.league-friends{display:grid;gap:14px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.league-friends input[type=text]{width:100%}
+.league-friends input.is-error{border-color:var(--bad)}
+.league-add{display:flex;gap:8px}
+.league-add input{flex:1;min-width:0}
+#leagueCodeOut{width:100%;font:500 12px/1.4 ui-monospace,monospace}
+.league-path-card{margin-bottom:16px}
+.league-path{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.path-week{flex:none;display:grid;justify-items:center;gap:4px;min-width:44px}
+.path-week b{font:400 16px var(--display);font-variant-numeric:tabular-nums}
+.path-week small{font:500 11px var(--sans);color:var(--muted)}
+.path-week.is-up small{color:var(--good)}
+.path-week.is-down small{color:var(--bad)}
+.league-rules{margin-bottom:16px}
+.league-rules summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.league-rules summary::-webkit-details-marker{display:none}
+.league-rules summary b{display:block;font:600 16px var(--sans)}
+.league-rules summary small{font:400 13px var(--sans);color:var(--muted)}
+.league-rules summary .i{transform:rotate(90deg);transition:transform .2s;color:var(--muted)}
+.league-rules[open] summary .i{transform:rotate(-90deg)}
+.league-ladder{display:grid;gap:8px;margin:18px 0}
+.ladder-step{display:flex;align-items:center;gap:12px;opacity:.55}
+.ladder-step.is-reached{opacity:.9}
+.ladder-step.is-current{opacity:1}
+.ladder-step.is-current b::after{content:" · you are here";font-weight:500;color:var(--accent-ink)}
+.ladder-step b{display:block;font:600 14px var(--sans)}
+.ladder-step small{font:400 12px var(--sans);color:var(--muted)}
+.league-rule-list{display:grid;gap:10px;margin:0;padding-left:18px;font:400 14px/1.55 var(--sans);color:var(--muted)}
+.league-rule-list b{color:var(--text);font-weight:600}
+@media (max-width:520px){.league-top{grid-template-columns:auto 1fr}.league-score{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;text-align:left}.league-score b{display:inline}}
 </style>
 </head>
 <body>
@@ -876,7 +944,7 @@ input,textarea{accent-color:var(--accent)}
  <div class="top-right"><span class="date-label" id="topDate"></span><button class="avatar" data-tab="settings" aria-label="Profile and settings"><svg class="i"><use href="#i-user"/></svg></button></div>
 </header>
 <nav class="nav" aria-label="Main">
- <button class="active" data-tab="home"><svg class="i"><use href="#i-home"/></svg>Home</button><button data-tab="workout"><svg class="i"><use href="#i-train"/></svg>Train</button><button data-tab="library"><svg class="i"><use href="#i-library"/></svg>Library</button><button data-tab="progress"><svg class="i"><use href="#i-progress"/></svg>Progress</button><button data-tab="missions"><svg class="i"><use href="#i-missions"/></svg>Missions</button><button data-tab="history"><svg class="i"><use href="#i-history"/></svg>History</button>
+ <button class="active" data-tab="home"><svg class="i"><use href="#i-home"/></svg>Home</button><button data-tab="workout"><svg class="i"><use href="#i-train"/></svg>Train</button><button data-tab="library"><svg class="i"><use href="#i-library"/></svg>Library</button><button data-tab="progress"><svg class="i"><use href="#i-progress"/></svg>Progress</button><button data-tab="missions"><svg class="i"><use href="#i-missions"/></svg>Compete</button><button data-tab="history"><svg class="i"><use href="#i-history"/></svg>History</button>
 </nav>
 <main>
 
@@ -896,7 +964,7 @@ input,textarea{accent-color:var(--accent)}
    <div id="todayExercises" class="today-list"></div>
    <button class="btn primary block" id="todayStart">Start workout</button>
   </article>
-  <button class="mission-home-strip" data-tab="missions"><svg class="strip-plate" aria-hidden="true"><use href="#i-plate"/></svg><span class="strip-copy"><b>Missions and rank</b><small id="homeMissionSummary">0 XP · Rookie rank</small></span><svg class="i"><use href="#i-chevron"/></svg></button>
+  <button class="mission-home-strip" data-tab="missions"><svg class="strip-plate" aria-hidden="true"><use href="#i-plate"/></svg><span class="strip-copy"><b>Compete</b><small id="homeMissionSummary">0 XP · Rookie rank</small></span><svg class="i"><use href="#i-chevron"/></svg></button>
   <div class="grid stats-grid">
    <div class="stat-card"><div class="stat-top">Workouts</div><div class="stat-value" id="homeWorkouts">0</div><div class="stat-foot">Sessions completed</div></div>
    <div class="stat-card"><div class="stat-top">This week</div><div class="stat-value" id="homeWeek">0</div><div class="stat-foot">Sessions in the last 7 days</div></div>
@@ -969,8 +1037,37 @@ input,textarea{accent-color:var(--accent)}
 </section>
 
 <section id="missionsPage" class="page hidden">
- <div class="page-head"><div><h1>Missions</h1><p>Earn XP for every finished workout and completed mission.</p></div></div>
- <div class="rank-hero card"><div class="rank-hero-top"><div><span class="label">Current rank</span><h2 id="missionRank">Rookie</h2><p id="missionRankNext">Start earning XP to unlock your next rank.</p></div><div class="xp-total" id="missionPoints">0 XP</div></div><div class="rank-track"><span id="missionRankBar"></span></div><div class="rank-foot"><span>Progress to next rank</span><span>Workouts + missions</span></div><div class="rank-ladder" id="rankLadder"></div></div>
+ <div class="page-head"><div><h1>Compete</h1><p>Climb a division each week. You score for how well you train, never for how much you lift.</p></div></div>
+ <div class="league-hero card" id="leagueHero"></div>
+ <div class="league-grid">
+  <div class="card"><div class="card-head"><div><h2>This week's points</h2><p class="tiny muted">Up to 820. Same rules for everyone, beginner or advanced.</p></div></div><div class="score-rows" id="leagueBreakdown"></div></div>
+  <div class="card"><div class="card-head"><div><h2>League table</h2><p class="tiny muted">Friends who shared this week, and your own pace</p></div></div><div id="leagueTable"></div>
+   <div class="league-friends">
+    <label class="pe-field"><span class="pe-label">Your name in the league</span><input id="leagueName" type="text" maxlength="24" autocomplete="nickname" placeholder="e.g. Sam"></label>
+    <button type="button" class="btn primary" id="leagueShare"><svg class="i"><use href="#i-upload"/></svg>Share my week</button>
+    <textarea id="leagueCodeOut" class="hidden" rows="3" readonly aria-label="Your league code"></textarea>
+    <label class="pe-field"><span class="pe-label">Add a friend</span><span class="league-add"><input id="leagueCodeIn" type="text" autocomplete="off" placeholder="Paste their code or link"><button type="button" class="btn" id="leagueAdd">Add</button></span></label>
+    <small class="pe-help">No accounts. A code holds a name and this week's points, nothing else. Friends share again to update their score.</small>
+   </div>
+  </div>
+ </div>
+ <div class="card league-path-card"><div class="card-head"><div><h2>Your path</h2><p class="tiny muted">Your last 8 finished weeks</p></div></div><div class="league-path" id="leaguePath"></div></div>
+ <details class="card league-rules"><summary><span><b>Divisions and fair-play rules</b><small>How points work, and why spamming sets does not pay</small></span><svg class="i"><use href="#i-chevron"/></svg></summary>
+  <div class="league-ladder" id="leagueLadder"></div>
+  <ul class="league-rule-list">
+   <li><b>The weight on the bar never scores.</b> A 40 kg and a 140 kg bench press earn the same, so beginners and experienced lifters compete fairly.</li>
+   <li><b>Work, up to 300.</b> 6 points per completed working set for the first 10 sets of each muscle in a week, 3 points for sets 11 to 20, nothing after that.</li>
+   <li><b>Training days, up to 240.</b> 80, 70, 50 and 40 points for your first four days with at least 3 completed sets. Splitting one workout into many does not help.</li>
+   <li><b>New bests, up to 180.</b> 30 points for a higher estimated max, or 15 for more reps at the same or a heavier weight, compared with your best before this week. One per exercise each week. A new exercise sets your baseline first.</li>
+   <li><b>Typos do not count.</b> A single jump of more than 15% looks like a typo and scores nothing. If it shows up in two or more sets, it becomes your new record.</li>
+   <li><b>Balance, up to 100.</b> 25 points each for push, pull, legs and core with at least 4 sets.</li>
+   <li><b>Only real work.</b> Warm-up sets and sets you did not tick do not count.</li>
+   <li><b>Each Monday your week is scored.</b> Reach the Up line to move up a division. Stay above the Stay line to hold it. Below it, you drop one division.</li>
+   <li><b>Rest pass.</b> Four weeks in a row of training earns one. It saves your division once when a week falls short, for a holiday or a sick week.</li>
+   <li><b>XP.</b> Moving up earns 150 XP, holding 60 (Champion 100), a rest pass week 30. Your starting division comes from your past weeks.</li>
+  </ul>
+ </details>
+ <div class="rank-hero card"><div class="rank-hero-top"><div><span class="label">Lifetime rank, from XP</span><h2 id="missionRank">Rookie</h2><p id="missionRankNext">Start earning XP to unlock your next rank.</p></div><div class="xp-total" id="missionPoints">0 XP</div></div><div class="rank-track"><span id="missionRankBar"></span></div><div class="rank-foot"><span>Progress to next rank</span><span>Workouts + missions</span></div><div class="rank-ladder" id="rankLadder"></div></div>
  <div class="mission-section"><div class="mission-section-head"><h2>Daily</h2><span>Resets every day</span></div><div class="mission-grid" id="dailyMissions"></div></div>
  <div class="mission-section"><div class="mission-section-head"><h2>Weekly</h2><span>Resets on Monday</span></div><div class="mission-grid" id="weeklyMissions"></div></div>
  <div class="mission-section"><div class="mission-section-head"><h2>Milestones</h2><span>Unlock as your XP grows</span></div><div class="mission-grid" id="unlockedMissions"></div></div>
@@ -1014,7 +1111,7 @@ input,textarea{accent-color:var(--accent)}
  <button data-tab="workout"><span class="nav-ico"><svg class="i"><use href="#i-train"/></svg></span>Train</button>
  <button data-tab="library"><span class="nav-ico"><svg class="i"><use href="#i-library"/></svg></span>Library</button>
  <button data-tab="progress"><span class="nav-ico"><svg class="i"><use href="#i-progress"/></svg></span>Progress</button>
- <button data-tab="missions"><span class="nav-ico"><svg class="i"><use href="#i-missions"/></svg></span>Missions</button>
+ <button data-tab="missions"><span class="nav-ico"><svg class="i"><use href="#i-missions"/></svg></span>Compete</button>
 </nav>
 
 <div id="timerOverlay" class="timer-overlay hidden" role="dialog" aria-modal="true" aria-label="Rest timer">

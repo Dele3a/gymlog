@@ -138,7 +138,7 @@ if(activeSession&&activeSession.dayId){const found=days.findIndex(d=>d.id===acti
 if(activeSession&&activeSession.status==='running')sessionStart=Number(activeSession.startedAt)||Date.now();
 const unit=()=>state.settings.unit||'kg';
 function save(){
- state.day=day;
+ leagueCache=null;state.day=day;
  const nextState=JSON.stringify(state),nextRoutine=JSON.stringify(days);
  const previousState=localStorage.getItem(KEY),previousRoutine=localStorage.getItem(ROUTINE);
  try{localStorage.setItem(KEY,nextState);localStorage.setItem(ROUTINE,nextRoutine);return true}
@@ -194,7 +194,7 @@ function rankNameFor(points){return points>=5000?'Legend':points>=3000?'Elite':p
 function awardCompletedMissions(){const {g,points}=gamificationData(),m=missionProgress();g.awards=g.awards||{};const before=Number(g.points)||0,award=(key,amount)=>{if(g.awards[key])return;g.awards[key]=amount;g.points=(Number(g.points)||0)+amount};m.daily.forEach(q=>{if(q.value>=q.target)award(q.id+':'+m.dayKey,q.reward)});m.weekly.forEach(q=>{if(q.value>=q.target)award(q.id+':'+m.weekKey,q.reward)});m.milestones.forEach(q=>{if(q.value>=q.target&&points>=q.unlock)award(q.id,q.reward)});return (Number(g.points)||0)-before}
 function awardWorkoutSession(session){const g=state.gamification||(state.gamification={points:0,awards:{},claimed:{}});g.awards=g.awards||{};const id='session:'+session.id;if(g.awards[id])return {earned:0,rankUp:''};const previous=Number(g.points)||0,oldRank=rankNameFor(previous),sets=(session.details||[]).filter(x=>x.done&&(!x.setType||x.setType==='working')).length,earned=50+Math.min(50,sets*5);g.awards[id]=earned;g.points=previous+earned;const missionXp=awardCompletedMissions(),total=earned+missionXp,newRank=rankNameFor(Number(g.points)||0);return {earned:total,rankUp:newRank!==oldRank?newRank:''}}
 function missionCard(q,claimedKey,locked){const done=q.value>=q.target,claimed=!!gamificationData().g.awards[claimedKey];return '<article class="mission-card '+(locked?'mission-locked':done?'mission-done':'')+'"><div class="mission-card-top"><span class="mission-kind">'+(locked?ic('lock')+'Locked':done?ic('check')+'Complete':'In progress')+'</span><b>+'+q.reward+' XP</b></div><h3>'+escapeHtml(q.title)+'</h3><p>'+escapeHtml(locked?'Unlocks at '+q.unlock.toLocaleString()+' XP':q.desc)+'</p><div class="mission-progress"><span style="width:'+Math.min(100,q.value/q.target*100)+'%"></span></div><div class="mission-meta"><span>'+(locked?'Keep earning XP':Math.min(q.value,q.target)+' of '+q.target)+'</span><span>'+(claimed?'XP earned':done?'XP added automatically':'')+'</span></div></article>'}
-function renderMissions(){const {points,rank,next,progress,g}=gamificationData(),m=missionProgress();$('missionPoints').textContent=points.toLocaleString()+' XP';$('missionRank').textContent=rank.name;$('missionRankNext').textContent=next?(next-points).toLocaleString()+' XP to next rank':'Top rank reached';$('missionRankBar').style.width=progress+'%';if($('rankLadder'))$('rankLadder').innerHTML=[['Rookie',0],['Bronze',300],['Silver',800],['Gold',1600],['Elite',3000],['Legend',5000]].map(r=>'<span class="'+(points>=r[1]?'reached':'')+'">'+r[0]+'</span>').join('');const cards=(items,period)=>items.map(q=>missionCard(q,q.id+':'+(period==='daily'?m.dayKey:m.weekKey),false)).join('');$('dailyMissions').innerHTML=cards(m.daily,'daily');$('weeklyMissions').innerHTML=cards(m.weekly,'weekly');$('unlockedMissions').innerHTML=m.milestones.map(q=>missionCard(q,q.id,points<q.unlock)).join('');$('homeMissionSummary').textContent=rank.name+' rank · '+points.toLocaleString()+' XP'+(next?' · '+(next-points).toLocaleString()+' to go':'')}
+function renderMissions(){const {points,rank,next,progress,g}=gamificationData(),m=missionProgress();$('missionPoints').textContent=points.toLocaleString()+' XP';$('missionRank').textContent=rank.name;$('missionRankNext').textContent=next?(next-points).toLocaleString()+' XP to next rank':'Top rank reached';$('missionRankBar').style.width=progress+'%';if($('rankLadder'))$('rankLadder').innerHTML=[['Rookie',0],['Bronze',300],['Silver',800],['Gold',1600],['Elite',3000],['Legend',5000]].map(r=>'<span class="'+(points>=r[1]?'reached':'')+'">'+r[0]+'</span>').join('');const cards=(items,period)=>items.map(q=>missionCard(q,q.id+':'+(period==='daily'?m.dayKey:m.weekKey),false)).join('');$('dailyMissions').innerHTML=cards(m.daily,'daily');$('weeklyMissions').innerHTML=cards(m.weekly,'weekly');$('unlockedMissions').innerHTML=m.milestones.map(q=>missionCard(q,q.id,points<q.unlock)).join('');renderLeague();const L=leagueData();$('homeMissionSummary').textContent=DIVISIONS[L.div].name+' division · '+L.current.score.total+' points this week · '+rank.name+' rank'}
 
 
 function renderAchievementBadges(){const m=missionProgress(),points=gamificationData().points,badges=[{id:'first-session',icon:'1',name:'First rep',desc:'Complete your first session',ok:m.milestones[0].value>=1},{id:'five-sessions',icon:'5',name:'Showing up',desc:'Complete 5 sessions',ok:m.milestones[0].value>=5},{id:'ten-sessions',icon:'10',name:'In the groove',desc:'Complete 10 sessions',ok:m.milestones[1].value>=10},{id:'hundred-sets',icon:'100',name:'Set builder',desc:'Complete 100 working sets',ok:m.milestones[3].value>=100},{id:'five-hundred-sets',icon:'500',name:'Iron habit',desc:'Complete 500 working sets',ok:m.milestones[4].value>=500},{id:'silver-rank',icon:'800',name:'Silver standard',desc:'Reach Silver rank',ok:points>=800},{id:'legend-rank',icon:'5K',name:'Legend status',desc:'Reach Legend rank',ok:points>=5000}];$('achievementBadges').innerHTML=badges.map(b=>'<article class="achievement-badge '+(b.ok?'unlocked':'')+'"><span class="achievement-icon"><svg viewBox="0 0 76 76" aria-hidden="true"><circle class="ap-rim" cx="38" cy="38" r="37"/><circle class="ap-face" cx="38" cy="38" r="31"/><circle class="ap-collar" cx="38" cy="38" r="13"/><circle class="ap-hub" cx="38" cy="38" r="6.5"/><text class="ap-label" x="38" y="22">'+b.icon+'</text></svg></span><b>'+b.name+'</b><small>'+b.desc+'</small><strong>'+(b.ok?'Unlocked':'Locked')+'</strong></article>').join('')}
@@ -674,6 +674,165 @@ function swapPlanExercise(i,name){
  showToast(kept?'Kept your '+kept+' logged set'+(kept>1?'s':'')+' of '+x.name+'. Added '+next.name+' below.':'Swapped in '+next.name+'.');
  requestAnimationFrame(()=>{const el=$('exercise-'+at);if(el)el.scrollIntoView({block:'center',behavior:'smooth'})});
 }
+
+// ---------- V22 Compete: weekly divisions with fair scoring, and friends by share code ----------
+// Fair by design: the weight on the bar never scores. Points come from completed working sets (with
+// diminishing returns per muscle), training days, new bests against your own record, and muscle balance.
+const DIVISIONS=[
+ {name:'Iron',plate:'5',color:'#6b7480',keep:0,up:250},
+ {name:'Green',plate:'10',color:'#2fb36c',keep:200,up:380},
+ {name:'Yellow',plate:'15',color:'#f2c230',keep:330,up:480},
+ {name:'Blue',plate:'20',color:'#2f6fe4',keep:430,up:580},
+ {name:'Red',plate:'25',color:'#df4237',keep:530,up:680},
+ {name:'Champion',plate:'',color:'#d6b878',keep:630,up:null}];
+const SCORE_MAX={work:300,days:240,prs:180,balance:100},SCORE_TOTAL=820,DAY_POINTS=[80,70,50,40];
+const BALANCE_GROUPS=[['Push',/chest|pector|shoulder|delt|tricep/i],['Pull',/back|lat|trap|rhomboid|bicep|forearm|brachi/i],['Legs',/quad|hamstring|glute|calf|calves|adductor|abductor|leg/i],['Core',/core|ab|oblique/i]];
+const LEAGUE_XP={up:150,hold:60,pass:30,down:0},CHAMPION_HOLD_XP=100,DAY_MS=86400000;
+var leagueCache=null,leagueCacheKey=''; // var: save() may clear it before this line runs
+function pad2(n){return String(n).padStart(2,'0')}
+function weekStartOf(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d}
+function weekKeyOf(t){const d=weekStartOf(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function dayKeyOf(t){const d=new Date(t);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function addWeeks(key,n){const [y,m,d]=key.split('-').map(Number),x=new Date(y,m-1,d);x.setDate(x.getDate()+7*n);return weekKeyOf(x.getTime())}
+function balanceGroupOf(m){const s=String(m||'');for(const [g,re] of BALANCE_GROUPS)if(re.test(s))return g;return null}
+function arenaState(){const a=state.arena||(state.arena={});if(!a.id)a.id=uid()+uid().slice(0,2);if(!a.rivals||typeof a.rivals!=='object')a.rivals={};if(!a.since)a.since=weekKeyOf(Date.now());if(typeof a.name!=='string')a.name='';return a}
+function bestRepsAtOrAbove(list,w){let best=null;(list||[]).forEach(p=>{if(p[0]>=w-1e-9&&(best===null||p[1]>best))best=p[1]});return best}
+// Score one week. bests/repBests hold your records from before this week; they are updated afterwards.
+function scoreWeek(sessions,bests,repBests){
+ const perMuscle={},daySets=new Map(),groupSets={Push:0,Pull:0,Legs:0,Core:0},prAward=new Map(),typos=[],updates=[],odd={};let work=0,sets=0;
+ sessions.forEach(({h,t})=>{let n=0;(h.details||[]).forEach(x=>{
+  if(!x.done||x.setType==='warmup')return;const r=Number(x.reps);if(!Number.isFinite(r)||r<1||r>1000)return;
+  const w=Math.max(0,Number(x.weight)||0),m=x.muscle||'Other',c=(perMuscle[m]=(perMuscle[m]||0)+1);n++;sets++;
+  work+=c<=10?6:c<=20?3:0;const g=balanceGroupOf(m);if(g)groupSets[g]++;
+  const ex=normalizeExerciseName(x.exercise);if(!ex||(x.setType&&x.setType!=='working'))return;
+  const e=w>0&&r<=12?w*(1+r/30):0,prev=bests[ex],prevR=bestRepsAtOrAbove(repBests[ex],w);let pts=0,kind='';
+  // A jump of more than 15% in estimated max (or double the reps) looks like a typo: no points, and it only becomes your new record if it shows up in 2+ sets that week.
+  if((e>0&&prev>0&&e>prev*1.15)||(prevR!==null&&prevR>=5&&r>prevR*2)){(odd[ex]=odd[ex]||[]).push([ex,e,w,r,x.exercise]);return}
+  if(e>0&&prev>0&&e>prev+1e-9){pts=30;kind='Estimated max'}
+  else if(prevR!==null&&r>prevR){pts=15;kind='Reps'}
+  if(pts&&(!prAward.has(ex)||prAward.get(ex).pts<pts))prAward.set(ex,{pts,kind,name:x.exercise});
+  updates.push([ex,e,w,r]);
+ });if(n)daySets.set(dayKeyOf(t),(daySets.get(dayKeyOf(t))||0)+n)});
+ Object.values(odd).forEach(list=>{if(list.length>=2)updates.push(...list);else typos.push(list[0][4]+' '+(+list[0][2].toFixed(2))+' × '+list[0][3])}); // repeated jumps are real, one-offs are typos
+ updates.forEach(([ex,e,w,r])=>{if(e>(bests[ex]||0))bests[ex]=e;const l=repBests[ex]||(repBests[ex]=[]),q=l.find(z=>z[0]===w);if(q){if(r>q[1])q[1]=r}else l.push([w,r])});
+ const days=[...daySets.values()].filter(n=>n>=3).length,prList=[...prAward.values()];
+ const s={work:Math.min(SCORE_MAX.work,work),days:DAY_POINTS.slice(0,days).reduce((a,b)=>a+b,0),prs:Math.min(SCORE_MAX.prs,prList.reduce((a,p)=>a+p.pts,0)),balance:BALANCE_GROUPS.filter(([g])=>groupSets[g]>=4).length*25};
+ s.total=s.work+s.days+s.prs+s.balance;return Object.assign(s,{sets,trainingDays:days,prList,typos,groupSets,perMuscle});
+}
+function leagueData(){
+ const hist=(state.history||[]).map(h=>({h,t:Number(h.timestamp)||new Date(h.date).getTime()})).filter(x=>Number.isFinite(x.t)).sort((a,b)=>a.t-b.t);
+ const nowKey=weekKeyOf(Date.now()),key=nowKey; // save() clears the cache whenever data changes
+ if(leagueCache&&key===leagueCacheKey)return leagueCache;
+ const byWeek=new Map();hist.forEach(x=>{const k=weekKeyOf(x.t);if(!byWeek.has(k))byWeek.set(k,[]);byWeek.get(k).push(x)});
+ const bests={},repBests={},results=[];let div=0,pass=0,run=0,streak=0,current=null,guard=0;
+ const first=hist.length?weekKeyOf(hist[0].t):nowKey;
+ for(let k=first;guard++<600;k=addWeeks(k,1)){
+  const sessions=byWeek.get(k)||[],sc=scoreWeek(sessions,bests,repBests);
+  if(k>=nowKey){current={key:k,score:sc,div};break}
+  const d=DIVISIONS[div],before=div;let outcome;
+  if(d.up!==null&&sc.total>=d.up){outcome='up';div++}
+  else if(div===0||sc.total>=d.keep)outcome='hold';
+  else if(pass>0){outcome='pass';pass--}
+  else{outcome='down';div--}
+  streak=outcome==='down'?0:sessions.length?streak+1:streak;
+  run=sessions.length?run+1:0;if(run&&run%4===0)pass=1;
+  results.push({key:k,score:sc,before,after:div,outcome});
+ }
+ const best=results.reduce((m,r)=>r.score.total>(m?m.score.total:-1)?r:m,null);
+ return leagueCacheKey=key,leagueCache={results,current,div,pass,streak,best,last:results[results.length-1]||null,bestDiv:results.reduce((m,r)=>Math.max(m,r.after),0)};
+}
+function weekStatus(L){
+ const d=DIVISIONS[L.div],s=L.current.score.total;
+ if(d.up!==null&&s>=d.up)return {kind:'up',text:'Promotion secured. Anything more is a bonus.'};
+ if(d.up!==null&&s>=d.keep)return {kind:'safe',text:(d.up-s)+' points to move up to '+DIVISIONS[L.div+1].name+(L.div?'. '+d.name+' is safe.':'.')};
+ if(L.div===0)return {kind:'safe',text:(d.up-s)+' points to move up to '+DIVISIONS[1].name+'.'};
+ if(s>=d.keep)return {kind:'up',text:'You are holding Champion. Keep it going.'};
+ const left=Math.ceil((weekStartOf(Date.now()).getTime()+7*DAY_MS-Date.now())/DAY_MS);
+ return {kind:left<=2&&!L.pass?'risk':'safe',text:(d.keep-s)+' points to hold '+d.name+' this week'+(L.pass?'. If it falls short, your rest pass covers it.':'.')};
+}
+// Weekly results earn XP from the week the feature arrived (older weeks only decide your starting division).
+function settleLeague(){
+ const L=leagueData(),a=arenaState(),g=gamificationData().g;g.awards=g.awards||{};let earned=0,lastNew=null;const oldRank=rankNameFor(Number(g.points)||0);
+ L.results.forEach(r=>{if(r.key<a.since)return;const id='league:'+r.key;if(g.awards[id]!==undefined)return;const xp=r.outcome==='hold'&&r.before===DIVISIONS.length-1?CHAMPION_HOLD_XP:LEAGUE_XP[r.outcome];g.awards[id]=xp;g.points=(Number(g.points)||0)+xp;earned+=xp;lastNew=r});
+ if(!lastNew)return;save();
+ const word={up:'Promoted to '+DIVISIONS[lastNew.after].name,hold:'Held '+DIVISIONS[lastNew.after].name,pass:'Rest pass kept you in '+DIVISIONS[lastNew.after].name,down:'Dropped to '+DIVISIONS[lastNew.after].name}[lastNew.outcome];
+ const newRank=rankNameFor(Number(g.points)||0);
+ setTimeout(()=>showToast('Last week: '+lastNew.score.total+' points. '+word+(earned?'. +'+earned+' XP':'')+(newRank!==oldRank?'. Rank up: '+newRank+'!':'.')),400);
+}
+function divPlate(i,size){
+ const d=DIVISIONS[i],s=size||64,dark=i===2||i===5;
+ return '<svg class="div-plate" width="'+s+'" height="'+s+'" viewBox="0 0 76 76" role="img" aria-label="'+d.name+' division"><circle cx="38" cy="38" r="37" fill="'+d.color+'"/><circle cx="38" cy="38" r="31" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/><circle cx="38" cy="38" r="12" fill="rgba(0,0,0,.22)"/><circle cx="38" cy="38" r="6" fill="#1b1f24"/>'+
+  (d.plate?'<text x="38" y="23" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="13" fill="'+(dark?'#1a1505':'#fff')+'" opacity=".9">'+d.plate+'</text>':'<path d="M38 13l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#1a160e" opacity=".85"/>')+'</svg>';
+}
+// ---------- friend codes: no accounts, no server. A code is a signed-off snapshot of someone's week. ----------
+function hash6(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36).padStart(6,'0').slice(-6)}
+function b64url(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64url(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
+function myLeagueCode(){
+ const a=arenaState(),L=leagueData(),c=L.current.score;
+ const json=JSON.stringify({v:1,i:a.id,n:a.name.trim().slice(0,24),w:L.current.key,s:c.total,d:L.div,b:[c.work,c.days,c.prs,c.balance],k:L.streak,t:Date.now()});
+ return 'GL1-'+b64url(json)+'-'+hash6(json);
+}
+function parseLeagueCode(text){
+ const m=String(text||'').match(/GL1-([A-Za-z0-9_-]+)-([a-z0-9]{6})/);if(!m)return null;
+ let o;try{const json=unb64url(m[1]);if(hash6(json)!==m[2])return null;o=JSON.parse(json)}catch(e){return null}
+ const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+ if(!o||o.v!==1||typeof o.i!=='string'||!/^[a-z0-9]{6,12}$/.test(o.i)||typeof o.n!=='string'||!o.n.trim()||o.n.length>24||typeof o.w!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(o.w))return null;
+ if(!int(o.s,0,SCORE_TOTAL)||!int(o.d,0,DIVISIONS.length-1)||!Array.isArray(o.b)||o.b.length!==4||!int(o.k||0,0,1000)||!Number.isFinite(o.t))return null;
+ const maxes=[SCORE_MAX.work,SCORE_MAX.days,SCORE_MAX.prs,SCORE_MAX.balance];if(!o.b.every((v,i)=>int(v,0,maxes[i]))||o.b.reduce((x,y)=>x+y,0)!==o.s)return null;
+ return {id:o.i,name:o.n.trim(),week:o.w,score:o.s,div:o.d,parts:o.b,streak:o.k||0,at:o.t};
+}
+function addRivalFromText(text,quiet){
+ const r=parseLeagueCode(text),a=arenaState();
+ if(!r){if(!quiet)showToast('That code did not work. Ask your friend to share it again.');return false}
+ if(r.id===a.id){if(!quiet)showToast('That is your own code. Send it to a friend instead.');return false}
+ const old=a.rivals[r.id];if(old&&old.at>r.at){if(!quiet)showToast('You already have a newer update from '+old.name+'.');return false}
+ if(!old&&Object.keys(a.rivals).length>=30){showToast('Your league is full (30 friends). Remove someone first.');return false}
+ a.rivals[r.id]=r;save();showToast(old?r.name+' updated: '+r.score+' points.':r.name+' joined your league.');return true;
+}
+function handleLeagueLink(){
+ const m=location.hash.match(/rival=([^&]+)/);if(!m)return;
+ const ok=addRivalFromText(decodeURIComponent(m[1]));
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+ if(ok)setTab('missions');
+}
+async function shareLeagueCode(){
+ const a=arenaState();if(!a.name.trim()){const el=$('leagueName');if(el){el.focus();el.classList.add('is-error')}return showToast('Add the name your friends will see first.')}
+ const code=myLeagueCode(),url=location.origin+location.pathname+'#rival='+encodeURIComponent(code),L=leagueData(),text=a.name.trim()+' on GYMLOG: '+L.current.score.total+' points this week, '+DIVISIONS[L.div].name+' division. Tap to add me to your league, or paste this code in Compete: '+code;
+ try{if(navigator.share){await navigator.share({title:'GYMLOG league',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text+'\n'+url);showToast('Copied. Paste it to a friend.');return}catch(e){}
+ const box=$('leagueCodeOut');if(box){box.value=code;box.classList.remove('hidden');box.select();showToast('Copy this code and send it to a friend.')}
+}
+function renderLeague(){
+ if(!$('leagueHero'))return;
+ const L=leagueData(),a=arenaState(),c=L.current.score,d=DIVISIONS[L.div],st=weekStatus(L),left=Math.max(0,Math.ceil((weekStartOf(Date.now()).getTime()+7*DAY_MS-Date.now())/DAY_MS));
+ const pct=v=>Math.min(100,v/SCORE_TOTAL*100);
+ $('leagueHero').innerHTML='<div class="league-top">'+divPlate(L.div,76)+'<div class="league-id"><span class="label">Division</span><h2>'+d.name+'</h2><p class="league-status is-'+st.kind+'">'+escapeHtml(st.text)+'</p></div><div class="league-score"><b>'+c.total+'</b><span>points this week</span></div></div>'+
+  '<div class="league-track" role="img" aria-label="'+c.total+' of '+SCORE_TOTAL+' points'+(L.div?', '+d.keep+' to stay':'')+(d.up!==null?', '+d.up+' to move up':'')+'"><span class="league-fill" style="width:'+pct(c.total)+'%"></span>'+(L.div?'<i class="league-mark is-keep" style="left:'+pct(d.keep)+'%"><em>Stay '+d.keep+'</em></i>':'')+(d.up!==null?'<i class="league-mark is-up" style="left:'+pct(d.up)+'%"><em>Up '+d.up+'</em></i>':'')+'</div>'+
+  '<div class="league-foot"><span>'+(left<=1?'Last day of the week':left+' days left this week')+'</span><span>'+(L.pass?ic('check')+'Rest pass ready':'Rest pass after 4 weeks in a row')+'</span>'+(L.streak>1?'<span>'+ic('flame')+L.streak+' weeks without dropping</span>':'')+'</div>';
+ const tip={work:(()=>{return c.work>=SCORE_MAX.work?'Maxed. More sets will not add points.':c.sets?'Sets 1 to 10 for each muscle earn the most.':'Each completed working set scores.'})(),
+  days:c.trainingDays>=4?'Maxed at 4 days.':'A day counts once it has 3 completed sets.',
+  prs:c.prList.length?c.prList.slice(0,3).map(p=>p.name+' ('+p.kind.toLowerCase()+')').join(', ')+(c.prList.length>3?' and '+(c.prList.length-3)+' more':''):'Beat your own best on any exercise you have done before.',
+  balance:(()=>{const miss=BALANCE_GROUPS.map(([g])=>g).filter(g=>c.groupSets[g]<4);return miss.length?'Still open: '+miss.map(g=>g.toLowerCase()+' ('+(4-c.groupSets[g])+' more set'+(4-c.groupSets[g]>1?'s':'')+')').join(', ')+'.':'All four covered.'})()};
+ const rows=[['work','Work','Completed working sets'],['days','Training days','Up to 4 days'],['prs','New bests','Against your own record'],['balance','Balance','Push, pull, legs, core']];
+ $('leagueBreakdown').innerHTML=rows.map(([k,t,sub])=>'<div class="score-row"><div class="score-row-top"><b>'+t+'</b><span>'+c[k]+' / '+SCORE_MAX[k]+'</span></div><div class="score-bar"><span style="width:'+(c[k]/SCORE_MAX[k]*100)+'%"></span></div><small>'+escapeHtml(tip[k])+'</small></div>').join('')+
+  (c.typos.length?'<p class="league-typo">Not counted, it looks like a typo: '+escapeHtml(c.typos.slice(0,2).join(', '))+'. Fix it in History if it was real.</p>':'');
+ // This week's table: you, friends who shared this week, and your own past weeks as pace-setters.
+ const me={me:true,name:a.name.trim()||'You',score:c.total,div:L.div,sub:'Live'},nowKey=L.current.key,fresh=[],stale=[];
+ Object.values(a.rivals).forEach(r=>{if(!r||typeof r!=='object')return;(r.week===nowKey?fresh:stale).push(r)});
+ const ghosts=[];if(L.last)ghosts.push({ghost:true,name:'You, last week',score:L.last.score.total,div:L.last.before,sub:'Pace to beat'});if(L.best&&L.last&&L.best.score.total>L.last.score.total)ghosts.push({ghost:true,name:'You, best week',score:L.best.score.total,div:L.best.before,sub:'Week of '+new Date(L.best.key+'T12:00').toLocaleDateString(undefined,{day:'numeric',month:'short'})});
+ const table=[me,...fresh.map(r=>({id:r.id,name:r.name,score:r.score,div:r.div,sub:'Updated '+new Date(r.at).toLocaleDateString(undefined,{weekday:'short'})+' '+new Date(r.at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})})),...ghosts].sort((x,y)=>y.score-x.score||(x.me?-1:y.me?1:0));
+ let place=0;
+ $('leagueTable').innerHTML=table.map(r=>{if(!r.ghost)place++;return '<div class="league-row'+(r.me?' is-me':'')+(r.ghost?' is-ghost':'')+'"><span class="league-place">'+(r.ghost?'':place)+'</span>'+divPlate(Math.max(0,Math.min(DIVISIONS.length-1,r.div|0)),32)+'<span class="league-who"><b>'+escapeHtml(r.name)+'</b><small>'+escapeHtml(r.sub)+'</small></span><span class="league-pts">'+r.score+'</span>'+(r.id?'<button type="button" class="icon-btn" data-rival-remove="'+escapeHtml(r.id)+'" aria-label="Remove '+escapeHtml(r.name)+'">'+ic('close')+'</button>':'')+'</div>'}).join('')+
+  (stale.length?'<p class="league-stale">Waiting for this week\'s update from '+stale.map(r=>escapeHtml(r.name)).join(', ')+'. Ask them to share again.</p>':'')+
+  (!fresh.length&&!stale.length?'<p class="league-stale">Add friends below to race them each week. Until then, beat your own pace.</p>':'');
+ $('leagueTable').querySelectorAll('[data-rival-remove]').forEach(b=>b.onclick=()=>{const r=a.rivals[b.dataset.rivalRemove];if(!r)return;delete a.rivals[b.dataset.rivalRemove];save();renderLeague();showToast(r.name+' removed from your league.')});
+ if(document.activeElement!==$('leagueName'))$('leagueName').value=a.name;
+ // Division path: the last 8 finished weeks
+ const path=L.results.slice(-8);
+ $('leaguePath').innerHTML=path.length?path.map(r=>'<div class="path-week is-'+r.outcome+'" title="'+r.key+'">'+divPlate(r.after,30)+'<b>'+r.score.total+'</b><small>'+({up:'Up',hold:'Held',pass:'Pass',down:'Down'})[r.outcome]+'</small></div>').join(''):'<p class="league-stale">Finish your first week to start your path.</p>';
+ $('leagueLadder').innerHTML=DIVISIONS.map((x,i)=>'<div class="ladder-step'+(i===L.div?' is-current':'')+(i<=L.bestDiv?' is-reached':'')+'">'+divPlate(i,28)+'<span><b>'+x.name+'</b><small>'+(x.up!==null?'Up at '+x.up:'Top division')+(i?' · stay at '+x.keep:'')+'</small></span></div>').join('');
+}
 function completedWorkingSets(since=0){
  const out=[];
  state.history.forEach(h=>{
@@ -830,7 +989,7 @@ function exportMonthlyReport(){
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
  $('todayStart').onclick=startWorkout;$('startWorkout').onclick=startWorkout;$('finishWorkout').onclick=finishWorkout;$('pauseWorkout').onclick=pauseWorkout;$('resumeWorkout').onclick=resumeWorkout;$('discardWorkout').onclick=discardWorkout;$('addExercise').onclick=addExercise;$('addDay').onclick=addDay;$('renameDay').onclick=editDay;$('deleteDay').onclick=deleteDay;
- $('librarySearch').oninput=()=>{libShown=36;renderLibrary()};$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('librarySort').onchange=()=>{libShown=36;renderLibrary()};$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');libShown=36;renderLibrary()};$('planOnly').onclick=()=>{libPlan=!libPlan;libShown=36;renderLibrary()};$('videoOnly').onclick=toggleVideoOnly;$('libraryList').addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;const f=im.dataset.fallback;if(f){im.removeAttribute('data-fallback');im.src=f}else im.remove()},true);window.addEventListener('online',()=>{if(exerciseVisualStatus==='unavailable'&&state.settings.libraryMore)loadExerciseVisualData()});$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('closePlanModal').onclick=closePlanEditor;$('planModal').onclick=e=>{if(e.target===$('planModal'))closePlanEditor()};$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('planModal').classList.contains('hidden')){closePlanEditor();return}if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
+ $('librarySearch').oninput=()=>{libShown=36;renderLibrary()};$('clearLibrarySearch').onclick=()=>{$('librarySearch').value='';renderLibrary();$('librarySearch').focus()};$('clearLibraryFilters').onclick=resetLibraryFilters;$('librarySort').onchange=()=>{libShown=36;renderLibrary()};$('favoritesOnly').onclick=()=>{$('favoritesOnly').classList.toggle('active');libShown=36;renderLibrary()};$('planOnly').onclick=()=>{libPlan=!libPlan;libShown=36;renderLibrary()};$('videoOnly').onclick=toggleVideoOnly;$('leagueName').oninput=e=>{arenaState().name=e.target.value.slice(0,24);e.target.classList.remove('is-error');save()};$('leagueShare').onclick=shareLeagueCode;$('leagueAdd').onclick=()=>{if(addRivalFromText($('leagueCodeIn').value)){$('leagueCodeIn').value='';renderLeague()}};$('leagueCodeIn').onkeydown=e=>{if(e.key==='Enter')$('leagueAdd').click()};window.addEventListener('hashchange',()=>{if(/rival=/.test(location.hash))handleLeagueLink()});$('libraryList').addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;const f=im.dataset.fallback;if(f){im.removeAttribute('data-fallback');im.src=f}else im.remove()},true);window.addEventListener('online',()=>{if(exerciseVisualStatus==='unavailable'&&state.settings.libraryMore)loadExerciseVisualData()});$('createCustomExercise').onclick=createCustomExercise;$('closeExerciseModal').onclick=()=>$('exerciseModal').classList.add('hidden');$('closePlanModal').onclick=closePlanEditor;$('planModal').onclick=e=>{if(e.target===$('planModal'))closePlanEditor()};$('exerciseModal').onclick=e=>{if(e.target===$('exerciseModal'))$('exerciseModal').classList.add('hidden')};$('progressSelect').onchange=renderProgress;$('addMeasurement').onclick=addMeasurement;$('measurementMetric').onchange=renderMeasurementTrend;$('monthlyReport').onclick=exportMonthlyReport;$('exportBtn').onclick=exportBackup;$('exportBtn2').onclick=exportBackup;$('importInput').onchange=e=>{if(e.target.files[0])importBackup(e.target.files[0]);e.target.value=''};$('unitBtn').onclick=switchUnit;$('themeBtn').onclick=switchTheme;$('plateBtn').onclick=switchPlate;$('footerStart').onclick=startWorkout;document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('planModal').classList.contains('hidden')){closePlanEditor();return}if(!$('exerciseModal').classList.contains('hidden'))$('exerciseModal').classList.add('hidden');else if(!$('timerOverlay').classList.contains('hidden')){$('timerOverlay').classList.add('hidden');clearInterval(timer)}});$('clearHistory').onclick=()=>{if(confirm('Permanently clear workout history?')){state.history=[];save();render();showToast('History cleared')}};
  $('timerClose').onclick=()=>{$('timerOverlay').classList.add('hidden');clearInterval(timer)};$('timerPlus').onclick=()=>{remaining+=15;tick()};$('timerMinus').onclick=()=>{remaining=Math.max(0,remaining-15);tick()};
 }
 function migrate(){
@@ -838,6 +997,6 @@ function migrate(){
  let changed=false;days.forEach((d,di)=>d.items.forEach((x,ei)=>{for(let si=0;si<x.sets;si++){const old=state.entries[di+'_'+ei+'_'+si];const fresh=d.id+'_'+x.id+'_'+si;if(old&&!state.entries[fresh]){state.entries[fresh]=old;changed=true}}}));
  if(changed)save();
 }
-migrate();save();bind();applyTheme();render();restoreSessionClock();setTimeout(loadExerciseVisualData,800);
+arenaState();migrate();save();bind();applyTheme();render();restoreSessionClock();handleLeagueLink();settleLeague();setTimeout(loadExerciseVisualData,800);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
