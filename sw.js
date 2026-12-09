@@ -1,4 +1,4 @@
-const CACHE="gymlog-cache-v31";
+const CACHE="gymlog-cache-v32";
 const MEDIA_CACHE="gymlog-media-v1";
 const FILES=["./","./index.html","./app.js","./gym-exercises.js","./exercise-library.js","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png","./font-anton.woff","./font-fira-400.woff","./font-fira-500.woff","./font-fira-600.woff","./exercise-media.js"];
 
