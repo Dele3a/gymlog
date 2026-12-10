@@ -9,6 +9,7 @@
 - About 590 more illustrated exercises from RepDB (description, steps, tips, start and end pictures) download the first time the app is online and stay on the phone. The Library shows about 900 exercises in total; tap **With video** to see only the 311 with demo videos.
 - `exercise-media.js`: illustrations and line drawings linked to library and plan exercises (see `CREDITS.md`)
 - `font-*.woff`: bundled Anton and Fira Sans fonts so the app looks right offline (licence in `FONTS-LICENSE.txt`)
+- `figure-render.js`, `exercise-figures.js`: the women's version's exercise figures (GYMLOG's renderer and CC0 pose data)
 
 ## Install on Android (free, using GitHub Pages)
 1. Sign in to GitHub and create a **public** repository named `gymlog`.
@@ -21,6 +22,9 @@
 8. Tap Chrome's ⋮ menu → **Install app** or **Add to Home screen** → Install.
 
 The app must be served over HTTPS for installation and offline support. GitHub Pages provides HTTPS automatically.
+
+## Men's and women's versions
+Tap the ♂ / ♀ switch at the top of any screen (or **Profile → Version**) to change version. Each version has its own colours and remembers its own plate colour. The women's version also plays the female demo videos and shows a female figure in the Library, the exercise sheets and the muscle map.
 
 ## Data and backups
 Workout data is stored locally in the browser on your phone. It is not uploaded to GitHub or a server. Use **History → Export backup** periodically to save a JSON backup. Clearing Chrome site data or uninstalling/resetting browser storage may erase local workout data.
