@@ -828,8 +828,8 @@ function handleLeagueLink(){
 }
 async function shareLeagueCode(){
  const a=arenaState();if(!a.name.trim()){const el=$('leagueName');if(el){el.focus();el.classList.add('is-error')}return showToast('Add the name your friends will see first.')}
- const code=myLeagueCode(),url=location.origin+location.pathname+'#rival='+encodeURIComponent(code),L=leagueData(),text=a.name.trim()+' on GYMLOG: '+L.current.score.total+' points this week, '+DIVISIONS[L.div].name+' division. Tap to add me to your league, or paste this code in Compete: '+code;
- try{if(navigator.share){await navigator.share({title:'GYMLOG league',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const code=myLeagueCode(),url=location.origin+location.pathname+'#rival='+encodeURIComponent(code),L=leagueData(),text=a.name.trim()+' on G&S GymLogs: '+L.current.score.total+' points this week, '+DIVISIONS[L.div].name+' division. Tap to add me to your league, or paste this code in Compete: '+code;
+ try{if(navigator.share){await navigator.share({title:'G&S GymLogs league',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(text+'\n'+url);showToast('Copied. Paste it to a friend.');return}catch(e){}
  const box=$('leagueCodeOut');if(box){box.value=code;box.classList.remove('hidden');box.select();showToast('Copy this code and send it to a friend.')}
 }
@@ -903,11 +903,11 @@ function renderBackupNudge(){
 function snoozeBackup(){state.settings.backupSnoozeUntil=Date.now()+7*DAY_MS;save();renderBackupNudge();showToast('We will remind you again next week.')}
 async function exportBackup(){
  state.settings=state.settings||{};const prev=state.settings.lastBackupAt;state.settings.lastBackupAt=Date.now();state.settings.backupSnoozeUntil=0;
- const name='gymlog-backup-'+new Date().toISOString().slice(0,10)+'.json',json=JSON.stringify({version:4,state,days},null,2);
+ const name='gs-gymlogs-backup-'+new Date().toISOString().slice(0,10)+'.json',json=JSON.stringify({version:4,state,days},null,2);
  const done=msg=>{save();renderSettings();renderBackupNudge();showToast(msg)};
  try{
   const file=new File([json],name,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'GYMLOG backup'});return done('Backup shared. Keep it somewhere safe, like Google Drive.')}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'G&S GymLogs backup'});return done('Backup shared. Keep it somewhere safe, like Google Drive.')}
  }catch(e){if(e&&e.name==='AbortError'){state.settings.lastBackupAt=prev;return}}
  const url=URL.createObjectURL(new Blob([json],{type:'application/json'})),a=document.createElement('a');
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);done('Backup saved to your downloads.');
@@ -1061,7 +1061,7 @@ function exportMonthlyReport(){
  if(!rows.length)return showToast('No finished sessions this month yet.');
  const cell=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const csv=[['Date','Session','Duration (min)','Completed sets','Working sets','Loaded volume ('+unit()+')'],...rows].map(r=>r.map(cell).join(',')).join('\n');
- const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='gymlog-'+now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Monthly report downloaded.');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');a.href=url;a.download='gs-gymlogs-'+now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Monthly report downloaded.');
 }
 function bind(){
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
