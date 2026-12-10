@@ -1,6 +1,6 @@
 # Credits
 
-GYMLOG uses openly licensed and free exercise material. Thank you to these projects.
+G&S GymLogs uses openly licensed and free exercise material. Thank you to these projects.
 
 ## Illustrated exercises and colour illustrations — RepDB
 Exercise data by [RepDB](https://repdb.co) (repdb.co).
@@ -38,7 +38,7 @@ SOFTWARE.
 ```
 
 ## Female exercise figures — open-exercise-figures
-In the women's version, the Library and exercise sheets show a female figure drawn by GYMLOG's own renderer (`figure-render.js`). The poses it draws come from [AbanoubAmir/open-exercise-figures](https://github.com/AbanoubAmir/open-exercise-figures) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), public domain), bundled in `exercise-figures.js`, plus about twenty poses written for GYMLOG in the same format (hip thrust, Bulgarian split squat, side plank and others). No credit is required for CC0 material; it is given here with thanks.
+In the women's version, the Library and exercise sheets show a female figure drawn by the app's own renderer (`figure-render.js`). The poses it draws come from [AbanoubAmir/open-exercise-figures](https://github.com/AbanoubAmir/open-exercise-figures) ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), public domain), bundled in `exercise-figures.js`, plus about twenty poses written for G&S GymLogs in the same format (hip thrust, Bulgarian split squat, side plank and others). No credit is required for CC0 material; it is given here with thanks.
 
 ## Fonts
 Anton and Fira Sans, SIL Open Font License 1.1. See `FONTS-LICENSE.txt`.

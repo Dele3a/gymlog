@@ -1,4 +1,4 @@
-# GYMLOG — Android-installable workout tracker
+# G&S GymLogs — Android-installable workout tracker
 
 ## What's included
 - `index.html`, `app.js`: the app and your preloaded 8-day routine
@@ -9,7 +9,7 @@
 - About 590 more illustrated exercises from RepDB (description, steps, tips, start and end pictures) download the first time the app is online and stay on the phone. The Library shows about 900 exercises in total; tap **With video** to see only the 311 with demo videos.
 - `exercise-media.js`: illustrations and line drawings linked to library and plan exercises (see `CREDITS.md`)
 - `font-*.woff`: bundled Anton and Fira Sans fonts so the app looks right offline (licence in `FONTS-LICENSE.txt`)
-- `figure-render.js`, `exercise-figures.js`: the women's version's exercise figures (GYMLOG's renderer and CC0 pose data)
+- `figure-render.js`, `exercise-figures.js`: the women's version's exercise figures (the app's own renderer and CC0 pose data)
 
 ## Install on Android (free, using GitHub Pages)
 1. Sign in to GitHub and create a **public** repository named `gymlog`.
