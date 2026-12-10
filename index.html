@@ -924,6 +924,65 @@ input,textarea{accent-color:var(--accent)}
 .backup-nudge b{font:600 16px var(--sans)}
 .backup-nudge p{margin:4px 0 12px;color:var(--muted);font:400 14px/1.5 var(--sans)}
 .backup-nudge-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* =====================================================================
+   V25 — women's version. Plum surfaces instead of graphite, its own five plates.
+   ===================================================================== */
+html[data-edition="hers"]{
+ --ink:#16111a;--s1:#1e1723;--s2:#261d2c;--s3:#322838;
+ --line:#3a2f42;--hair:rgba(255,240,248,.07);
+ --text:#f6eef2;--muted:#b3a5b9;--faint:#9a8ca1;
+ --glass:rgba(22,17,26,.84);--glass-2:rgba(38,29,44,.9);
+ --steel-1:#54495d;--steel-2:#867a90;--steel-3:#b4a8bb;
+ --accent:#ec6f98;--accent-ink:#f590b2;--on-accent:#2a0716;
+ --accent-soft:rgba(236,111,152,.14);--accent-line:rgba(236,111,152,.44);
+}
+html[data-edition="hers"][data-plate="lilac"]{--accent:#a98bf0;--accent-ink:#c2acf6;--on-accent:#170b2e;--accent-soft:rgba(169,139,240,.15);--accent-line:rgba(169,139,240,.46)}
+html[data-edition="hers"][data-plate="coral"]{--accent:#f47c5c;--accent-ink:#f79a80;--on-accent:#2a0b03;--accent-soft:rgba(244,124,92,.15);--accent-line:rgba(244,124,92,.46)}
+html[data-edition="hers"][data-plate="mint"]{--accent:#3fc8a5;--accent-ink:#6ad9bc;--on-accent:#03201a;--accent-soft:rgba(63,200,165,.14);--accent-line:rgba(63,200,165,.44)}
+html[data-edition="hers"][data-plate="champagne"]{--accent:#e3b98f;--accent-ink:#ecc9a6;--on-accent:#2a1a0c;--accent-soft:rgba(227,185,143,.14);--accent-line:rgba(227,185,143,.44)}
+html[data-edition="hers"] body.light-theme{
+ --ink:#f6eef1;--s1:#ffffff;--s2:#fbf5f8;--s3:#efe2e8;
+ --line:#e6d6de;--hair:rgba(40,18,30,.08);
+ --text:#1f141a;--muted:#5f4f58;--faint:#6e5d67;
+ --glass:rgba(246,238,241,.86);--glass-2:rgba(255,255,255,.92);
+ --steel-1:#a597a0;--steel-2:#786a74;--steel-3:#54474f;
+ --raise:0 1px 2px rgba(40,18,30,.05);
+ --accent-ink:#b52a5e;
+}
+html[data-edition="hers"][data-plate="lilac"] body.light-theme{--accent-ink:#6b45b8}
+html[data-edition="hers"][data-plate="coral"] body.light-theme{--accent-ink:#b4432a}
+html[data-edition="hers"][data-plate="mint"] body.light-theme{--accent-ink:#0e7a60}
+html[data-edition="hers"][data-plate="champagne"] body.light-theme{--accent-ink:#8a5c35}
+
+/* One-tap version switch in the top bar: the active symbol sits on the accent plate. */
+.edition-switch{position:relative;display:inline-flex;align-items:center;gap:2px;height:40px;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--s1);cursor:pointer}
+.edition-switch::before{content:"";position:absolute;top:3px;left:3px;width:32px;height:32px;border-radius:50%;background:var(--accent);transition:transform .22s cubic-bezier(.3,.7,.3,1)}
+.edition-switch[aria-checked="true"]::before{transform:translateX(34px)}
+.edition-switch span{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted);transition:color .2s}
+.edition-switch .i{width:18px;height:18px;stroke-width:2}
+.edition-switch[aria-checked="false"] .ed-his,.edition-switch[aria-checked="true"] .ed-hers{color:var(--on-accent)}
+.edition-switch:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.edition-switch::before{transition:none}}
+
+/* Exercise figures (women's version): flat silhouettes drawn from pose data. */
+html[data-edition="hers"]{--fig-tile:#2c2232;--fig-body:#f0dde5;--fig-far:#a98f9c;--fig-hair:#9b5f7c;--fig-iron:#7d6f85;--fig-steel:#c2b8c8;--fig-pad:#574a60;--fig-frame:#6a5f73;--fig-wood:#b08a6d;--fig-ball:#7c95d6;--fig-band:#f2a65a;--fig-cable:#9c91a3;--fig-rope:#b39370;--fig-floor:#4a3f52;--fig-rim:#5d5165;--fig-shadow:#000}
+html[data-edition="hers"] body.light-theme{--fig-tile:#f7ebf0;--fig-body:#3a2731;--fig-far:#a88f9b;--fig-hair:#8e3f63;--fig-iron:#4b4152;--fig-steel:#9a8fa1;--fig-pad:#cdbfca;--fig-frame:#b7aab7;--fig-floor:#e3d3dc;--fig-rim:#6b5f72;--fig-cable:#8c8091;--fig-shadow:#3a2731}
+html[data-edition="hers"] .lib-media,html[data-edition="hers"] .swap-img,html[data-edition="hers"] .ex-rel-img{background:var(--fig-tile)}
+html[data-edition="hers"] .lib-mono{color:var(--faint)}
+.fig-box{position:absolute;inset:0;display:block;background:var(--fig-tile)}
+.fig-box svg,.ex-fig svg{display:block;width:100%;height:100%}
+.ex-fig{width:100%;max-width:440px;aspect-ratio:1;margin:0 auto;border-radius:var(--r-lg);overflow:hidden;background:var(--fig-tile)}
+.ex-fig.fig-steppable{cursor:pointer}
+.fig-body{fill:var(--fig-body);stroke:var(--fig-tile);stroke-width:.014;paint-order:stroke;stroke-linejoin:round}
+.fig-far{fill:var(--fig-far);stroke:var(--fig-tile);stroke-width:.012;paint-order:stroke;stroke-linejoin:round}
+.fig-hair{fill:var(--fig-hair);stroke:var(--fig-tile);stroke-width:.01;paint-order:stroke;stroke-linejoin:round}
+.fig-muscle{fill:var(--accent)}
+.fig-shadow{fill:var(--fig-shadow);opacity:.2}
+.fig-floor{fill:none;stroke:var(--fig-floor);stroke-width:.012}
+.fig-iron{fill:var(--fig-iron)}.fig-steel{fill:var(--fig-steel)}.fig-pad{fill:var(--fig-pad)}.fig-frame,.fig-wall{fill:var(--fig-frame)}.fig-wood{fill:var(--fig-wood)}
+.fig-ball{fill:var(--fig-ball)}.fig-band{fill:var(--fig-band)}.fig-cable{fill:var(--fig-cable)}.fig-rope{fill:var(--fig-rope)}.fig-rim{fill:var(--fig-rim)}.fig-cut{fill:var(--fig-tile)}
+.v6-hair{fill:var(--fig-hair,var(--steel-2))}
 </style>
 </head>
 <body>
@@ -954,12 +1013,14 @@ input,textarea{accent-color:var(--accent)}
  <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4.5v3.8h3.8M12 8v4.5l3 2"/></symbol>
  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5a1 1 0 0 0 1 .9h7.2a1 1 0 0 0 1-.9L17.5 7"/></symbol>
  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z"/></symbol>
+ <symbol id="i-mars" viewBox="0 0 24 24"><circle cx="10" cy="14" r="5.6"/><path d="M14 10l6-6M14.6 4H20v5.4"/></symbol>
+ <symbol id="i-venus" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.6"/><path d="M12 14.6V21M8.8 18h6.4"/></symbol>
  <symbol id="i-plate" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22.5" fill="var(--accent)"/><circle cx="24" cy="24" r="16" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/><circle cx="24" cy="24" r="7.5" fill="rgba(0,0,0,.18)"/><circle cx="24" cy="24" r="4" fill="var(--ink)"/></symbol>
 </svg>
 <div class="app">
 <header class="topbar">
  <div class="brand-wrap"><svg class="brand-mark" aria-hidden="true"><use href="#i-plate"/></svg><span class="brand">GYMLOG</span></div>
- <div class="top-right"><span class="date-label" id="topDate"></span><button class="avatar" data-tab="settings" aria-label="Profile and settings"><svg class="i"><use href="#i-user"/></svg></button></div>
+ <div class="top-right"><span class="date-label" id="topDate"></span><button type="button" class="edition-switch" id="editionSwitch" role="switch" aria-checked="false" aria-label="Women’s version" title="Men’s or women’s version"><span class="ed-his" aria-hidden="true"><svg class="i"><use href="#i-mars"/></svg></span><span class="ed-hers" aria-hidden="true"><svg class="i"><use href="#i-venus"/></svg></span></button><button class="avatar" data-tab="settings" aria-label="Profile and settings"><svg class="i"><use href="#i-user"/></svg></button></div>
 </header>
 <nav class="nav" aria-label="Main">
  <button class="active" data-tab="home"><svg class="i"><use href="#i-home"/></svg>Home</button><button data-tab="workout"><svg class="i"><use href="#i-train"/></svg>Train</button><button data-tab="library"><svg class="i"><use href="#i-library"/></svg>Library</button><button data-tab="progress"><svg class="i"><use href="#i-progress"/></svg>Progress</button><button data-tab="missions"><svg class="i"><use href="#i-missions"/></svg>Compete</button><button data-tab="history"><svg class="i"><use href="#i-history"/></svg>History</button>
@@ -1103,6 +1164,7 @@ input,textarea{accent-color:var(--accent)}
  <h2 class="section-title">Preferences</h2>
  <div class="card settings-list">
   <div class="setting-row"><div><b>Weight units</b><small>Converts every saved weight.</small></div><button class="btn sm setting-value" id="unitBtn"><span id="unitSetting">KG</span></button></div>
+  <div class="setting-row"><div><b>Version</b><small>Men’s or women’s colours, demo videos and exercise figures.</small></div><button class="btn sm setting-value" id="editionBtn"><span id="editionSetting">Men</span></button></div>
   <div class="setting-row"><div><b>Appearance</b><small>Dark or light mode.</small></div><button class="btn sm setting-value" id="themeBtn"><span id="themeSetting">Dark</span></button></div>
   <div class="setting-row"><div><b>Plate colour</b><small>The accent colour across the app.</small></div><button class="btn sm setting-value" id="plateBtn"><span class="plate-swatch" aria-hidden="true"></span><span id="plateSetting">Yellow</span></button></div>
  </div>
@@ -1147,5 +1209,6 @@ input,textarea{accent-color:var(--accent)}
 <script src="gym-exercises.js"></script>
 <script src="exercise-library.js"></script>
 <script src="exercise-media.js"></script>
+<script src="figure-render.js"></script>
 <script src="app.js"></script>
 </body></html>
