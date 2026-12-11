@@ -13,6 +13,8 @@
 <link rel="preload" href="font-anton.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="font-fira-400.woff" as="font" type="font/woff" crossorigin>
 <title>G&amp;S GymLogs</title>
+<script src="i18n-fr.js"></script>
+<script src="i18n.js"></script>
 <style>
 /* =====================================================================
    GYMLOG V16 — "Plate & Chalk" design system
@@ -985,6 +987,9 @@ html[data-edition="hers"] .lib-mono{color:var(--faint)}
 .fig-iron{fill:var(--fig-iron)}.fig-steel{fill:var(--fig-steel)}.fig-pad{fill:var(--fig-pad)}.fig-frame,.fig-wall{fill:var(--fig-frame)}.fig-wood{fill:var(--fig-wood)}
 .fig-ball{fill:var(--fig-ball)}.fig-band{fill:var(--fig-band)}.fig-cable{fill:var(--fig-cable)}.fig-rope{fill:var(--fig-rope)}.fig-rim{fill:var(--fig-rim)}.fig-cut{fill:var(--fig-tile)}
 .v6-hair{fill:var(--fig-hair,var(--steel-2))}
+/* V27: French words run longer; keep the Library title on one line next to its button. */
+@media (max-width:760px){html[lang="fr"] #libraryPage .page-head h1{font-size:35px}}
+@media (max-width:380px){html[lang="fr"] #libraryPage .page-head h1{font-size:31px}}
 </style>
 </head>
 <body>
@@ -1166,6 +1171,7 @@ html[data-edition="hers"] .lib-mono{color:var(--faint)}
  <h2 class="section-title">Preferences</h2>
  <div class="card settings-list">
   <div class="setting-row"><div><b>Weight units</b><small>Converts every saved weight.</small></div><button class="btn sm setting-value" id="unitBtn"><span id="unitSetting">KG</span></button></div>
+  <div class="setting-row"><div><b translate="no">Language · Langue</b><small>Choose the app's language.</small></div><button class="btn sm setting-value" id="langBtn"><span id="langSetting" translate="no">English</span></button></div>
   <div class="setting-row"><div><b>Version</b><small>Men’s or women’s colours, demo videos and exercise figures.</small></div><button class="btn sm setting-value" id="editionBtn"><span id="editionSetting">Men</span></button></div>
   <div class="setting-row"><div><b>Appearance</b><small>Dark or light mode.</small></div><button class="btn sm setting-value" id="themeBtn"><span id="themeSetting">Dark</span></button></div>
   <div class="setting-row"><div><b>Plate colour</b><small>The accent colour across the app.</small></div><button class="btn sm setting-value" id="plateBtn"><span class="plate-swatch" aria-hidden="true"></span><span id="plateSetting">Yellow</span></button></div>
